@@ -309,7 +309,7 @@ export const K3Close: React.FC = () => {
 // ===== 5秒の試作（動き＋声） =====
 const C2 = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const LINES = [
-  { id: "l1", at: 4, end: 48, text: "おもち、来たー！", who: "tg" },
+  { id: "l1", at: 4, end: 48, text: "あ、おもちが来たぞ！", who: "tg" },
   { id: "l2", at: 50, end: 66, text: "…でっか！", who: "tg" },
   { id: "l3", at: 98, end: 133, text: "ちょ、待って！", who: "ep" },
   { id: "l4", at: 137, end: 172, text: "入口がふさがった！", who: "ep" },
