@@ -10,32 +10,43 @@ SR, FPS = 48000, 30
 NARR = dict(id=13, speed=1.08, inton=1.0, sbv2=True)  # ナレーションは Style-Bert-VITS2（jvnv-M2）
 F = (0.6, 8)
 SB = {
- "雪で車が動けなくても、生き残りたければ、エンジンをかけたまま眠るな。": ("Neutral", 1, None, F),
- "JAFのテストでは、マフラーが雪にうまると、たった16分で、危ないレベルに。": ("Neutral", 1, None, F),
- "ひどい雪で、車が動けなくなった。": ("Neutral", 1, None, F),
- "雪がつもって、マフラーがうまった。": ("Fear", 2, None, F),
- "出口をなくした排気ガスが、車の中に入ってくる。": ("Fear", 2, None, F),
- "男は、そのまま目を覚まさなかった。": ("Sad", 2, None, (0.7, 8)),
- "雪で車が動けなくても、電田計は": ("Neutral", 1, None, None),
- "まず、できるだけエンジンを切る。寒さは、毛布やカイロでしのぐ。": ("Neutral", 1, None, F),
- "エンジンをかけるなら、マフラーのまわりの雪を、こまめにどける。": ("Neutral", 1, None, F),
- "窓を少し開けても、それだけでは防げない。": ("Neutral", 1, None, F),
- "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、119番。": ("Neutral", 1, None, F),
- "あなたの車に、スコップ、積んでる？": ("Happy", 1, None, None),
- "電田計は": ("Neutral", 1, None, None),
+ "雪で車が動けなくても、生き残りたければ、エンジンをかけたまま眠るな。": ("Fear", 2, None, F),
+ "JAFのテストでは、マフラーが雪にうまると、たった16分で、危ないレベルに。": ("Surprise", 4, None, F),
+ "ひどい雪で、車が動けなくなった。": ("Sad", 3, None, F),
+ "雪がつもって、マフラーがうまった。": ("Fear", 4, None, F),
+ "逃げ場をなくした排気ガスが、車の中に入ってくる。": ("Fear", 3, None, F),
+ "男は、そのまま目を覚まさなかった。": ("Sad", 5, None, (0.7, 8)),
+ "雪で車が動けなくても、電田計は": ("Happy", 2, None, None),
+ "まず、できるだけエンジンを切る。寒さは、毛布やカイロでしのぐ。": ("Happy", 4, None, F),
+ "エンジンをかけるなら、マフラーのまわりの雪を、こまめにどける。": ("Happy", 3, None, F),
+ "窓を少し開けても、それだけでは防げない。": ("Angry", 3, None, F),
+ "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番。": ("Happy", 3, None, F),
+ "あなたの車に、スコップ、積んでる？": ("Happy", 5, None, None),
+ "電田計は": ("Happy", 2, None, None),
+ "さむっ…暖房つけて待とう。": ("Sad", 2, None, None),
+ "なんか…ねむい…": ("Sad", 4, None, None),
+ "いつも、計算どおり。": ("Neutral", 1, None, None),
+ "暖房、オン…": ("Happy", 2, None, None),
+ "…計算、しなおし。": ("Sad", 2, None, None),
+ "排気ガスの出口、確保。": ("Happy", 3, None, None),
 }
+YOMI = [("電田計", "デンダケイ"), ("シャープ9910", "シャープ、キュウキュウイチマル"), ("119番", "ひゃくじゅうきゅうばん"), ("カイロ", "かいろ"), ("積んでる", "つんでる"), ("さむっ", "さむい")]
+def yomi(t):
+    for k, r in YOMI: t = t.replace(k, r)
+    return t
 def sbv2_all(lines):
     jobs = []
     for t in lines:
         st, w, acc, *rest = SB[t]; fall = rest[0] if rest else None
-        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}".encode()).hexdigest() + ".wav"
-        jobs.append(dict(out=out, text=t.replace("電田計", "でんだけい"), style=st, w=w, acc=acc, model="jvnv-M2-jp", fall=fall))
+        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}|emo1.3|{yomi(t)}".encode()).hexdigest() + ".wav"
+        jobs.append(dict(out=out, text=yomi(t), style=st, w=w, acc=acc, model="jvnv-M2-jp", fall=fall, inton=1.3, sdp=0.5))
     json.dump(jobs, open(f"{OUT}/sb_jobs.json", "w"), ensure_ascii=False)
     os.system(f"/home/user/work/sbv2env/bin/python /home/user/youtube/dk/sbv2_batch.py {OUT}/sb_jobs.json 2>&1 | grep '^ok'")
     return {t: j["out"] for t, j in zip(lines, jobs)}
-KEI = dict(id=12, speed=1.0, inton=1.0, robo=True)  # 白上虎太郎＋ロボット加工（抑揚はふつう）
-MAN = dict(id=11, speed=1.05, inton=1.35)  # 男：玄野武宏
-MANS = dict(id=41, speed=1.0, inton=1.1)  # 男（悲しみ）
+KEI = dict(sbv2=True, kei=True)  # 1つの声：ナレーターと同じ声
+KEIR = dict(sbv2=True, kei=True, robo=True)  # 決めゼリフ「いつも、計算どおり」だけロボット加工
+MAN = dict(sbv2=True)  # 男もナレーターと同じ声
+MANS = dict(sbv2=True)
 ROBO = "aeval='val(0)*(0.8+0.2*sin(2*PI*55*t))':c=same,aecho=0.8:0.85:7|13:0.4|0.25,highpass=f=150"
 
 FAIL = "❌ エンジンをかけたまま待つ"
@@ -60,7 +71,7 @@ S = [
          say=[("雪が/つもって、/マフラーが/うまった。", NARR)]),
     dict(SN, who="man", pose="sit", cams=["gasside", "close"], z=0, snow=0.85, gas0=0.2, gas=0.8, engine=True, label=FAIL, nobgm=True,
          sfx=[(0, "bass-rumble-medium", -6)],
-         say=[("出口を/なくした/排気ガスが、/車の中に/入ってくる。", NARR)]),
+         say=[("逃げ場を/なくした/排気ガスが、/車の中に/入ってくる。", NARR)]),
     dict(SN, who="man", pose="sit", face="tired", cams=["close"], z=0, snow=0.85, gas=0.75, engine=True, label=FAIL, nobgm=True,
          acts=[(0, "sit", "tired"), (0.6, "sitsleep", "tired")],
          say=[("なんか…/ねむい…", MANS)]),
@@ -70,7 +81,7 @@ S = [
     # ここから電田計
     dict(SN, who="kei", pose="sitcold", cams=["kfront", "close"], z=0, snow=0.85, engine=True, glint=22, lines=True, title=("雪で車が動けなくても", "電田計はいつも計算どおり"),
          ev=[(4, "hit")], sfx=[(4, "cinematic-slam-big", -6), (22, "shimmer-short-bright", -5)],
-         say=[("雪で車が/動けなくても、/電田計は", NARR), ("いつも、/計算どおり。", KEI, "イ'ツモ、ケエサンド'オリ")]),
+         say=[("雪で車が/動けなくても、/電田計は", NARR), ("いつも、/計算どおり。", KEIR, "イ'ツモ、ケエサンド'オリ")]),
     dict(SN, who="kei", pose="sitpoint", cams=["close", "close", "muffler"], z=0, snow=0.85, engine=True, gas=0.4, label="❌ マフラーがうまったまま暖房", pad=0.4,
          acts=[(0, "sit"), (8, "sitpoint")], screens=[(0, ""), (0.3, "ERROR")], ev=[(0.3, "hit")], sfx=[(14, "click-button-firm", -6), (0.3, "digital-denied", -2)],
          say=[("暖房、/オン…", KEI, "ダンボ'オ、オ'ン"), ("…計算、/しなおし。", KEI, "ケエサン'、シナオシ'")]),
@@ -89,21 +100,26 @@ S = [
          say=[("窓を/少し/開けても、/それだけでは/防げない。", NARR)]),
     dict(SN, who="kei", pose="sitphone", cams=["close", "kfront"], z=0, snow=0.85, clear=True, engine=False, blanket=True, label="✅③ 動けないときは #9910", screen="#9910",
          sfx=[(0.15, "phone-keypad", -6), (0.3, "phone-keypad", -6)],
-         say=[("動けない/ときは、/道路緊急/ダイヤル、/シャープ/9910。/具合が/悪ければ、/119番。", NARR)]),
+         say=[("動けない/ときは、/道路緊急/ダイヤル、/シャープ/9910。/具合が/悪ければ、/すぐ/119番。", NARR)]),
     dict(SN, who="kei", pose="sitpoint", cams=["kfront", "close"], z=0, snow=0.85, engine=False, blanket=True, mood="happy",
          sfx=[(0, "notification-success-soft", -8)],
          say=[("あなたの/車に、/スコップ、/積んでる？", NARR)]),
     dict(SN, who="kei", pose="sitthumbs", screen="", mood="happy", cams=["close", "kfront"], z=0, snow=0.85, engine=False, blanket=True, glint=8, sub_card=True, pad=1.0,
          acts=[(0, "sit"), (5, "sitthumbs")], ev=[(8, "sparkle"), (0.8, "press")],
          sfx=[(5, "swish-medium", -8), (8, "shimmer-medium-sparkle", -5), (0.8, "click-button-firm", -7), (0.82, "notification-success-ding-ding", -8)],
-         say=[("電田計は", NARR), ("いつも、/計算どおり。", KEI, "イ'ツモ、ケエサンド'オリ")]),
+         say=[("電田計は", NARR), ("いつも、/計算どおり。", KEIR, "イ'ツモ、ケエサンド'オリ")]),
 ]
 
 READ = {"電田計": "デンダケイ"}
 def synth(text, v, kana=None):
     if v.get("sbv2"):
         import soundfile as sf
-        a, sr = sf.read(SBP[text], dtype="float32")
+        sp = SBP[text]
+        if v.get("robo"):
+            rp = sp + ".robo.wav"
+            if not os.path.exists(rp): os.system(f"ffmpeg -v error -y -i {sp} -af \"{ROBO}\" -ac 1 {rp}")
+            sp = rp
+        a, sr = sf.read(sp, dtype="float32")
         return np.interp(np.arange(0, len(a), sr / SR), np.arange(len(a)), a).astype(np.float32)
     for k, r in READ.items(): text = text.replace(k, r)
     p = f"{OUT}/cache/" + hashlib.md5(f"{text}|{v}|{kana}".encode()).hexdigest() + ".wav"
@@ -118,7 +134,7 @@ def synth(text, v, kana=None):
     with wave.open(p) as f:
         return np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768
 
-SBP = sbv2_all([sy[0].replace("/", "") for sc in S for sy in sc["say"] if sy[1] is NARR])
+SBP = sbv2_all(list(dict.fromkeys(sy[0].replace("/", "") for sc in S for sy in sc["say"] if sy[1].get("sbv2"))))
 t = 0.15; scenes = []; voices = []; sfxs = []
 for i, s in enumerate(S):
     st = t; chunks = []
@@ -129,7 +145,7 @@ for i, s in enumerate(S):
         w = [len(pp) for pp in parts] if v.get("sbv2") else [len(synth(pp, v)) for pp in parts]; tot = sum(w); acc = 0
         for ci, (pp, ww) in enumerate(zip(parts, w)):
             ct = s["chunkT"][ci] if s.get("chunkT") and v is NARR else acc / tot * d
-            chunks.append([round((t + ct) * FPS), pp.strip("、。"), v.get("col") or ("y" if v is KEI else s.get("col", "w"))]); acc += ww
+            chunks.append([round((t + ct) * FPS), pp.strip("、。"), v.get("col") or ("y" if v.get("kei") else s.get("col", "w"))]); acc += ww
         voices.append((t, x)); t += d + 0.08
     t += 0.12 + s.get("pad", 0)
     df = round(t * FPS) - round(st * FPS)
