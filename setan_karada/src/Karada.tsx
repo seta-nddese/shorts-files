@@ -150,12 +150,12 @@ export const Hai: React.FC<{ x: number; y: number; s?: number; mood?: Mood; t: n
 
 // 名札（2行：上に読みがな）
 const Tag2: React.FC<{ x: number; y: number; text: string; sub: string; size?: number }> = ({ x, y, text, sub, size = 40 }) => {
-  const w = Math.max(text.length * size, sub.length * size * 0.62) + 44;
+  const w = Math.max(text.length * size, sub.length * size * 0.9) + 44;
   return (
     <g transform={`translate(${x},${y})`}>
-      <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 2.15} rx={14} fill="#fff" stroke={LINE} strokeWidth={5} />
+      <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 2.45} rx={14} fill="#fff" stroke={LINE} strokeWidth={5} />
       <text x={0} y={size * 0.22} textAnchor="middle" fontFamily="KRound" fontWeight={800} fontSize={size} fill={LINE}>{text}</text>
-      <text x={0} y={size * 0.95} textAnchor="middle" fontFamily="KRound" fontWeight={800} fontSize={size * 0.62} fill="#7A5A5A">{sub}</text>
+      <text x={0} y={size * 1.16} textAnchor="middle" fontFamily="KRound" fontWeight={800} fontSize={size * 0.9} fill="#7A5A5A">{sub}</text>
     </g>
   );
 };
@@ -203,7 +203,7 @@ const ThroatTown: React.FC<{ t: number }> = ({ t }) => (
     <path d="M340 560 L340 1080 L760 1080 L760 560" fill="url(#tube)" stroke="none" />
     <path d="M340 640 L340 1080 M760 640 L760 1080" stroke={LINE} strokeWidth={10} strokeLinecap="round" />
     <path d="M340 560 L340 640 M760 560 L760 640" stroke={LINE} strokeWidth={10} strokeLinecap="round" strokeDasharray="4 22" />
-    <text x={550} y={690} textAnchor="middle" fontFamily="KRound" fontWeight={800} fontSize={34} fill="#C98A8A">↑ 口・鼻へ</text>
+    <text x={550} y={690} textAnchor="middle" fontFamily="KRound" fontWeight={800} fontSize={36} fill="#A0565E">↑ 口・鼻へ</text>
     {/* 空気の道（左下） */}
     <path d="M300 1080 L560 1080 L500 1640 L200 1640 Z" fill="url(#airRoad)" stroke={LINE} strokeWidth={10} strokeLinejoin="round" />
     {[1260, 1380, 1500].map((yy, i) => {
@@ -222,12 +222,13 @@ const ThroatTown: React.FC<{ t: number }> = ({ t }) => (
 // 「ドン」の衝撃
 const Impact: React.FC<{ x: number; y: number; k: number }> = ({ x, y, k }) => {
   if (k <= 0 || k >= 1) return null;
-  const r1 = 150 + 120 * k, o = 1 - k;
+  const r1 = 230 + 120 * k, o = k < 0.6 ? 1 : (1 - k) / 0.4;
   return (
     <g transform={`translate(${x},${y})`} opacity={o}>
       {Array.from({ length: 10 }).map((_, i) => {
         const a = (i / 10) * Math.PI * 2 + 0.3;
-        return <line key={i} x1={Math.cos(a) * r1 * 0.75} y1={Math.sin(a) * r1 * 0.5} x2={Math.cos(a) * r1} y2={Math.sin(a) * r1 * 0.68} stroke="#FFF7B0" strokeWidth={14} strokeLinecap="round" />;
+        const p = { x1: Math.cos(a) * r1 * 0.62, y1: Math.sin(a) * r1 * 0.42, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1 * 0.68 };
+        return <g key={i}><line {...p} stroke={LINE} strokeWidth={22} strokeLinecap="round" /><line {...p} stroke="#FFE14D" strokeWidth={12} strokeLinecap="round" /></g>;
       })}
     </g>
   );
@@ -238,13 +239,12 @@ export const KaradaSample: React.FC = () => {
   useKFonts();
   const f = useCurrentFrame();
   const LAND = 9;
-  const drop = interpolate(f, [0, LAND], [-760, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
+  const drop = interpolate(f, [0, LAND], [-540, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
   const sq = f < LAND ? 0 : Math.max(0, Math.sin((f - LAND) * 0.6) * Math.exp(-(f - LAND) * 0.15)) * 1.6;
   const shake = f > LAND && f < LAND + 12 ? Math.sin(f * 3) * 10 : 0;
-  const pop = interpolate(f, [LAND + 2, LAND + 8], [0.5, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.back(2)) });
-  const titleK = interpolate(f, [45, 55], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const pop = interpolate(f, [24, 30], [0.5, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.back(2)) });
+  const titleK = interpolate(f, [18, 24], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const bump = f > LAND ? Math.max(0, Math.sin((f - LAND) * 0.5)) * 10 : 0;
-  const mm = Math.floor(f / 30);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", transform: `translateX(${shake}px)` }}>
@@ -252,30 +252,31 @@ export const KaradaSample: React.FC = () => {
         <Sign x={150} y={1250} text="空気の道" sub="→ 肺へ" color="#4FA9E3" />
         <Sign x={730} y={1300} text="食べ物の道" sub="→ 胃へ" color="#EE8F2A" />
         {/* 空気くん：もちにぶつかって止まる */}
-        <Kuuki x={470} y={890 - bump} s={0.9} t={f} ph={0} mood="panic" />
+        <Kuuki x={510} y={890 - bump} s={0.9} t={f} ph={0} mood="panic" />
         <Kuuki x={640} y={820 - bump * 0.6} s={0.75} t={f} ph={1.5} mood="worry" />
         <Tag x={640} y={735} text="空気くん" size={34} />
         {/* もち：空気の道の入口にはまる */}
-        <Impact x={430} y={1080} k={(f - LAND) / 12} />
-        <Mochi x={430} y={1070 + drop} s={0.95} sq={sq} mood="sorry" t={f} />
-        <Tag x={430} y={1250 + drop} text="もち" size={42} />
         {/* 門番：空気の道の入口のふた係。ふたを閉めきれずにあわてる */}
         <Monban x={235} y={935} s={0.8} mood="panic" t={f} />
-        <Sweat x={140} y={790} s={0.8} t={f} />
-        <Sweat x={330} y={810} s={0.7} t={f + 12} />
-        <Tag2 x={190} y={1110} text="門番" sub="喉頭蓋（こうとうがい）" size={36} />
+        <Sweat x={115} y={850} s={0.8} t={f} />
+        <Sweat x={335} y={870} s={0.7} t={f + 12} />
+        <Tag2 x={215} y={730} text="門番" sub="喉頭蓋（こうとうがい）" size={34} />
+        {/* もちはいちばん手前。名札は着地してから */}
+        <Impact x={430} y={1080} k={(f - LAND) / 12} />
+        <Mochi x={430} y={1070 + drop} s={0.95} sq={sq} mood="sorry" t={f} />
+        {f >= LAND && <Tag x={430} y={1250} text="もち" size={42} />}
       </svg>
       {/* 上：中継中の札（ずっと）＋題名（最初の1.5秒だけ） */}
       <div style={{ position: "absolute", left: 36, top: 40, display: "flex", alignItems: "center", gap: 14, background: "#E8323C", borderRadius: 12, padding: "8px 20px", boxShadow: "0 4px 0 #9E1C25" }}>
         <div style={{ width: 20, height: 20, borderRadius: 10, background: "#fff", opacity: Math.floor(f / 15) % 2 ? 1 : 0.35 }} />
         <div style={{ fontFamily: "KBlack", fontSize: 34, color: "#fff" }}>中継中　喉の町</div>
-        <div style={{ fontFamily: "KBlack", fontSize: 30, color: "#FFE0E0", marginLeft: 6 }}>{`12:0${3 + mm}`}</div>
+        <div style={{ fontFamily: "KBlack", fontSize: 30, color: "#FFE0E0", marginLeft: 6 }}>12:03</div>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 120, textAlign: "center", fontFamily: "KBlack", fontSize: 84, opacity: titleK, ...stroke(12) }}>
         <span style={{ color: "#FFE14D" }}>おもち</span><span style={{ color: "#fff" }}>が喉につまったら…</span>
       </div>
       {/* セリフ：門番のふきだし（1行） */}
-      <div style={{ position: "absolute", left: 70, right: 70, top: 280, opacity: f < LAND + 2 ? 0 : 1, transform: `scale(${pop})`, transformOrigin: "20% 100%" }}>
+      <div style={{ position: "absolute", left: 70, right: 70, top: 280, opacity: f < 24 ? 0 : 1, transform: `scale(${pop})`, transformOrigin: "20% 100%" }}>
         <div style={{ background: "#fff", border: `8px solid ${LINE}`, borderRadius: 60, padding: "26px 0", textAlign: "center", fontFamily: "KBlack", fontSize: 96, color: LINE, lineHeight: 1.1 }}>
           大きいのが来たぞ！
         </div>
