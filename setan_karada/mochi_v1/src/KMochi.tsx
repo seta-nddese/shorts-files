@@ -375,3 +375,20 @@ export const KMochi: React.FC = () => {
   );
 };
 export const KM_STARTS = TL.map((l) => ({ id: l.id, s: l.s, d: l.d, split: l.split ?? [] }));
+
+// ===== サムネ（縦）：文字3行・人物1人・赤い丸1つ =====
+export const KMThumb: React.FC = () => {
+  useKFonts();
+  return (
+    <AbsoluteFill style={{ background: K.bg }}>
+      <Soto cx={640} cy={824} z={2.3} kot={{ mochi: 1 }}><Gochi t={0} face="strain" pose="choke" pale sweat /></Soto>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, background: K.navy, borderBottom: `12px solid ${L}`, padding: "110px 20px 44px", textAlign: "center", fontFamily: "KBlack", lineHeight: 1.12 }}>
+        <div style={{ fontSize: 150, color: "#FFE48A" }}>おもちが</div>
+        <div style={{ fontSize: 132, color: "#fff", whiteSpace: "nowrap" }}>喉につまった！</div>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 150, textAlign: "center" }}>
+        <span style={{ fontFamily: "KBlack", fontSize: 110, color: "#fff", background: "#E8323C", border: `10px solid ${L}`, borderRadius: 24, padding: "10px 40px" }}>どこをたたく？</span>
+      </div>
+    </AbsoluteFill>
+  );
+};
