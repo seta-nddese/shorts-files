@@ -71,8 +71,8 @@ S = [
     dict(SN, who="kei", pose="sitcold", cams=["kfront", "close"], z=0, snow=0.85, engine=True, glint=22, lines=True, title=("雪で車が動けなくても", "電田計はいつも計算どおり"),
          ev=[(4, "hit")], sfx=[(4, "cinematic-slam-big", -6), (22, "shimmer-short-bright", -5)],
          say=[("雪で車が/動けなくても、/電田計は", NARR), ("いつも、/計算どおり。", KEI, "イ'ツモ、ケエサンド'オリ")]),
-    dict(SN, who="kei", pose="sitpoint", cams=["close", "muffler"], z=0, snow=0.85, engine=True, mark=True, label="❌ マフラーがうまったまま暖房",
-         screens=[(0, ""), (0.45, "ERROR")], ev=[(0.45, "hit")], sfx=[(0.1, "click-button-firm", -6), (0.45, "digital-denied", -4)],
+    dict(SN, who="kei", pose="sitpoint", cams=["close", "close", "muffler"], z=0, snow=0.85, engine=True, gas=0.4, label="❌ マフラーがうまったまま暖房", pad=0.4,
+         acts=[(0, "sit"), (8, "sitpoint")], screens=[(0, ""), (0.3, "ERROR")], ev=[(0.3, "hit")], sfx=[(14, "click-button-firm", -6), (0.3, "digital-denied", -2)],
          say=[("暖房、/オン…", KEI, "ダンボ'オ、オ'ン"), ("…計算、/しなおし。", KEI, "ケエサン'、シナオシ'")]),
     dict(SN, who="kei", pose="sit", cams=["kfront", "close", "kfront"], z=0, snow=0.85, engine=False, blanket=True, label="✅① できるだけエンジンを切る",
          acts=[(0, "sit"), (0.25, "sitcold")], ev=[(0.05, "hit")], screen="OFF",
@@ -84,7 +84,7 @@ S = [
     dict(SN, who="kei", pose="shovel", out=True, cams=["digclose", "muffler"], z=0, snow=0.85, clear=True, engine=True, screen="OK", mood="happy",
          ev=[(0.4, "sparkle")], sfx=[(0.4, "shimmer-medium-sparkle", -6)],
          say=[("排気ガスの/出口、/確保。", KEI, "ハイキガ'スノ/デ'グチ、カクホ'")]),
-    dict(SN, who="kei", pose="sit", cams=["kfront", "close"], z=0, snow=0.85, engine=True, gas0=0.0, gas=0.5, win=1, label="❌ 窓を開けるだけで安心する",
+    dict(SN, who="kei", pose="sit", cams=["winout", "kfront"], z=0, snow=0.85, engine=True, gas0=0.2, gas=0.6, win=1, label="❌ 窓を開けるだけで安心する",
          sfx=[(0.1, "whoosh-medium-soft", -8), (0.6, "notification-failure-pluck", -8)],
          say=[("窓を/少し/開けても、/それだけでは/防げない。", NARR)]),
     dict(SN, who="kei", pose="sitphone", cams=["close", "kfront"], z=0, snow=0.85, clear=True, engine=False, blanket=True, label="✅③ 動けないときは #9910", screen="#9910",
@@ -145,7 +145,7 @@ for i, s in enumerate(S):
     scenes.append(dict(s, **extra, start=round(st * FPS), end=round(t * FPS), chunks=chunks, say=None, sfx=None))
 total = round((t + 0.6) * FPS); scenes[-1]["end"] = total
 # 最後に最初の場面へもどる（ループ）
-loop = dict(scenes[0], start=total - 18, end=total, chunks=[], loop=True); scenes[-1]["end"] = total - 18; scenes.append(loop)
+loop = dict(scenes[0], start=total - 18, end=total, chunks=[], loop=True, cams=scenes[0]["cams"][:1]); scenes[-1]["end"] = total - 18; scenes.append(loop)
 json.dump(dict(id=ID, total=total, scenes=scenes), open(f"/home/user/youtube/anim/public/dk_{ID}.json", "w"), ensure_ascii=False)
 
 AU = "/home/user/work/audio/"
