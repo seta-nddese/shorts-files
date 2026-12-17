@@ -1,0 +1,449 @@
+// 3Dのおもちゃフィギュア風キット：電田計・人・住宅街
+import React, { useEffect, useMemo, useState } from "react";
+import { useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { delayRender, continueRender, staticFile } from "remotion";
+
+export type V3 = [number, number, number];
+
+// ---------- フォント（キャンバスの文字用） ----------
+export const useFontReady = () => {
+  const [ok, setOk] = useState(false);
+  const [h] = useState(() => delayRender("toy-font"));
+  useEffect(() => {
+    const f = new FontFace("Black", `url(${staticFile("Noto_Sans_JP_wght_900.ttf")})`, { weight: "900" });
+    f.load().then((ff) => { (document as any).fonts.add(ff); setOk(true); continueRender(h); });
+  }, [h]);
+  return ok;
+};
+
+// ---------- 形 ----------
+const M: React.FC<{ c: string; r?: number; m?: number; e?: string; ei?: number; map?: THREE.Texture }> = ({ c, r = 0.65, m = 0, e, ei = 0, map }) =>
+  <meshStandardMaterial color={c} roughness={r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? ei : 0} map={map ?? null} />;
+
+const rbCache = new Map<string, THREE.BufferGeometry>();
+const rbGeo = (w: number, h: number, d: number, rad: number) => {
+  const k = `${w}|${h}|${d}|${rad}`;
+  if (!rbCache.has(k)) rbCache.set(k, new RoundedBoxGeometry(w, h, d, 3, Math.min(rad, w / 2, h / 2, d / 2) * 0.999));
+  return rbCache.get(k)!;
+};
+export const RB: React.FC<{ p?: V3; s: V3; c: string; rad?: number; r?: V3; rough?: number; e?: string; ei?: number; cast?: boolean }> = ({ p = [0, 0, 0], s, c, rad = 0.05, r = [0, 0, 0], rough, e, ei, cast = true }) => (
+  <mesh position={p} rotation={r} geometry={rbGeo(s[0], s[1], s[2], rad)} castShadow={cast} receiveShadow><M c={c} r={rough} e={e} ei={ei} /></mesh>
+);
+export const Ball: React.FC<{ p?: V3; rad: number; c: string; s?: V3; rough?: number; e?: string; ei?: number }> = ({ p = [0, 0, 0], rad, c, s = [1, 1, 1], rough, e, ei }) => (
+  <mesh position={p} scale={s} castShadow receiveShadow><sphereGeometry args={[rad, 24, 16]} /><M c={c} r={rough} e={e} ei={ei} /></mesh>
+);
+const UP = new THREE.Vector3(0, 1, 0);
+export const Seg: React.FC<{ a: V3; b: V3; rad: number; c: string }> = ({ a, b, rad, c }) => {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = B.clone().sub(A); const len = Math.max(0.001, d.length());
+  const q = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize());
+  const mid = A.clone().add(B).multiplyScalar(0.5);
+  return <mesh position={mid} quaternion={q} castShadow receiveShadow><capsuleGeometry args={[rad, len, 8, 16]} /><M c={c} /></mesh>;
+};
+
+// ---------- ポーズ ----------
+export type PoseName = "stand" | "walk" | "run" | "phone" | "point" | "thumbs" | "read" | "panic" | "search" | "sad" | "shock" | "lie" | "pat" | "kneel" | "write" | "hunt" | "land" | "vcall" | "present" | "dogeza" | "hang";
+type J = { eL: V3; hL: V3; eR: V3; hR: V3; kL: V3; fL: V3; kR: V3; fR: V3; tilt: number; head: number; headY: number; bob: number; drop: number };
+const JK = ["eL", "hL", "eR", "hR", "kL", "fL", "kR", "fR"] as const;
+const NK = ["tilt", "head", "headY", "bob", "drop"] as const;
+// 2つのポーズをなめらかにまぜる（k=0でa、1でb）
+export const ease = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
+const lerpJ = (a: J, b: J, k: number): J => {
+  const o: any = {};
+  for (const n of JK) o[n] = [0, 1, 2].map((i) => a[n][i] + (b[n][i] - a[n][i]) * k);
+  for (const n of NK) o[n] = a[n] + (b[n] - a[n]) * k;
+  return o;
+};
+export type PoseMix = { from?: PoseName; k?: number };
+const poseMix = (pose: PoseName, m: PoseMix | undefined, t: number, sx: number, sy: number, hx: number, hy: number) =>
+  m?.from && m.from !== pose && (m.k ?? 1) < 1 ? lerpJ(poseJ(m.from, t, sx, sy, hx, hy), poseJ(pose, t, sx, sy, hx, hy), ease(m.k ?? 1)) : poseJ(pose, t, sx, sy, hx, hy);
+// 右手 = +x 側（画面の左右は気にしない）。体の前 = +z
+const poseJ = (pose: PoseName, t: number, sx: number, sy: number, hx: number, hy: number): J => {
+  const j: J = {
+    eL: [-sx - 0.04, sy - 0.27, 0.02], hL: [-sx - 0.05, sy - 0.52, 0.06], eR: [sx + 0.04, sy - 0.27, 0.02], hR: [sx + 0.05, sy - 0.52, 0.06],
+    kL: [-hx, hy * 0.53, 0.03], fL: [-hx, 0.09, 0], kR: [hx, hy * 0.53, 0.03], fR: [hx, 0.09, 0], tilt: 0, head: 0, headY: 0, bob: Math.sin(t * 2.2) * 0.004, drop: 0,
+  };
+  if (pose === "walk" || pose === "run" || pose === "hunt") {
+    const sp = pose === "run" ? 11 : 7.5, A = pose === "run" ? 0.38 : 0.24;
+    const s = Math.sin(t * sp), c = Math.cos(t * sp);
+    j.fL = [-hx, 0.09 + Math.max(0, c) * 0.08, s * A]; j.fR = [hx, 0.09 + Math.max(0, -c) * 0.08, -s * A];
+    j.kL = [-hx, hy * 0.53, s * A * 0.5 + 0.08]; j.kR = [hx, hy * 0.53, -s * A * 0.5 + 0.08];
+    j.eL = [-sx - 0.05, sy - 0.27, -s * A * 0.6]; j.hL = [-sx - 0.06, sy - 0.5, -s * A * 1.1 + 0.05];
+    j.eR = [sx + 0.05, sy - 0.27, s * A * 0.6]; j.hR = [sx + 0.06, sy - 0.5, s * A * 1.1 + 0.05];
+    j.bob = Math.abs(Math.sin(t * sp)) * (pose === "run" ? 0.05 : 0.025); j.tilt = pose === "run" ? 0.18 : 0.04;
+    if (pose === "hunt") { j.tilt = 0.22; j.head = 0.3; j.headY = Math.sin(t * 2.3) * 0.7; j.hL = [-sx + 0.02, sy - 0.45, 0.2]; j.hR = [sx + 0.12, sy - 0.3, 0.3 + s * 0.05]; j.eR = [sx + 0.1, sy - 0.22, 0.12]; }
+  }
+  if (pose === "pat") { // ポケットをバタバタたたく
+    const a = Math.sin(t * 13), b = Math.sin(t * 13 + 2);
+    j.eL = [-sx - 0.12, sy - 0.22, -0.02]; j.hL = [-sx - 0.06, hy + 0.06 + a * 0.06, -0.1 + a * 0.03];
+    j.eR = [sx + 0.12, sy - 0.22, 0.02]; j.hR = [sx + 0.06, hy + 0.1 + b * 0.06, 0.12];
+    j.head = 0.35; j.headY = Math.sin(t * 5) * 0.35; j.tilt = 0.08;
+  }
+  if (pose === "kneel") { // orz：ひざから崩れ落ちる
+    j.drop = 0.45; j.tilt = 0.95; j.head = 0.25;
+    j.kL = [-hx, hy * 0.6, 0.27]; j.kR = [hx, hy * 0.6, 0.27]; j.fL = [-hx, hy * 0.6 - 0.02, -0.12]; j.fR = [hx, hy * 0.6 - 0.02, -0.12];
+    j.eL = [-sx - 0.04, sy - 0.24, 0.18]; j.hL = [-sx, hy + 0.02, 0.44]; j.eR = [sx + 0.04, sy - 0.24, 0.18]; j.hR = [sx, hy + 0.02, 0.44];
+  }
+  if (pose === "write") { // 左手にメモ、右手でペンを動かす
+    j.eL = [-sx + 0.02, sy - 0.25, 0.16]; j.hL = [-0.06, sy - 0.2, 0.36];
+    j.eR = [sx + 0.02, sy - 0.25, 0.18]; j.hR = [0.05 + Math.sin(t * 9) * 0.04, sy - 0.14 + Math.sin(t * 4.5) * 0.015, 0.4]; j.head = 0.3;
+  }
+  if (pose === "vcall") { // スマホを顔の前に持ってビデオ通話
+    j.eR = [sx + 0.08, sy - 0.3, 0.16]; j.hR = [0.06, sy - 0.08, 0.34]; j.head = 0.12;
+    j.eL = [-sx - 0.04, sy - 0.27, 0.04]; j.hL = [-sx + 0.02, sy - 0.5, 0.12];
+  }
+  if (pose === "hang") { // スマホを顔から離して、通話を切る
+    j.eR = [sx + 0.16, sy - 0.2, 0.18]; j.hR = [sx + 0.3, sy - 0.1, 0.42]; j.head = 0.05; j.headY = -0.35;
+    j.eL = [-sx - 0.04, sy - 0.27, 0.04]; j.hL = [-sx + 0.02, sy - 0.5, 0.12];
+  }
+  if (pose === "present") { // 逮捕状をかかげる（印籠のように）
+    j.eR = [sx + 0.14, sy - 0.12, 0.2]; j.hR = [sx + 0.16, sy - 0.06, 0.46];
+    j.eL = [-sx - 0.14, sy - 0.25, -0.02]; j.hL = [-sx - 0.06, hy + 0.1, 0.0]; j.head = -0.08;
+  }
+  if (pose === "dogeza") { // 土下座
+    j.drop = 0.5; j.tilt = 1.38; j.head = -0.3;
+    j.kL = [-hx, hy * 0.58 + 0.04, 0.34]; j.kR = [hx, hy * 0.58 + 0.04, 0.34]; j.fL = [-hx, hy * 0.58, -0.06]; j.fR = [hx, hy * 0.58, -0.06];
+    j.eL = [-sx - 0.12, sy - 0.2, 0.12]; j.hL = [-sx - 0.06, hy - 0.02, 0.5]; j.eR = [sx + 0.12, sy - 0.2, 0.12]; j.hR = [sx + 0.06, hy - 0.02, 0.5];
+  }
+  if (pose === "land") { // スーパーヒーロー着地
+    j.drop = 0.3; j.tilt = 0.35; j.head = -0.25;
+    j.kL = [-hx - 0.08, hy * 0.6, 0.32]; j.fL = [-hx - 0.1, 0.09 + 0.3, 0.1]; j.kR = [hx + 0.08, hy * 0.5, -0.05]; j.fR = [hx + 0.08, 0.39, -0.35];
+    j.eR = [sx + 0.12, sy - 0.25, 0.15]; j.hR = [sx - 0.05, hy - 0.35, 0.45]; j.eL = [-sx - 0.2, sy - 0.1, -0.05]; j.hL = [-sx - 0.4, sy + 0.05, -0.1];
+  }
+  if (pose === "phone") { j.eR = [sx + 0.12, sy - 0.2, 0.14]; j.hR = [sx - 0.02, sy + 0.25, 0.06]; }
+  if (pose === "point") { j.eR = [sx + 0.16, sy + 0.06, 0.16]; j.hR = [sx + 0.32, sy + 0.2, 0.34]; }
+  if (pose === "thumbs") { j.eR = [sx + 0.14, sy - 0.22, 0.14]; j.hR = [sx + 0.08, sy + 0.08, 0.28]; }
+  if (pose === "read") { j.eL = [-sx + 0.01, sy - 0.25, 0.16]; j.hL = [-0.12, sy - 0.18, 0.34]; j.eR = [sx - 0.01, sy - 0.25, 0.16]; j.hR = [0.12, sy - 0.18, 0.34]; j.head = 0.25; }
+  if (pose === "panic") { const w = Math.sin(t * 16) * 0.015; j.eL = [-sx - 0.2, sy + 0.2, 0.02]; j.hL = [-0.16, sy + 0.38 + w, 0.02]; j.eR = [sx + 0.2, sy + 0.2, 0.02]; j.hR = [0.16, sy + 0.38 - w, 0.02]; }
+  if (pose === "shock") { j.eL = [-sx - 0.18, sy - 0.1, 0.12]; j.hL = [-sx - 0.22, sy + 0.12, 0.2]; j.eR = [sx + 0.18, sy - 0.1, 0.12]; j.hR = [sx + 0.22, sy + 0.12, 0.2]; j.head = -0.12; }
+  if (pose === "search") { j.tilt = 0.45; j.head = 0.35; j.hL = [-sx + 0.05, sy - 0.45, 0.25]; j.hR = [sx - 0.05, sy - 0.45, 0.25]; j.eL = [-sx - 0.04, sy - 0.25, 0.12]; j.eR = [sx + 0.04, sy - 0.25, 0.12]; j.headY = Math.sin(t * 1.6) * 0.5; }
+  if (pose === "sad") { j.tilt = 0.12; j.head = 0.45; j.hL = [-sx + 0.02, sy - 0.5, 0.1]; j.hR = [sx - 0.02, sy - 0.5, 0.1]; }
+  return j;
+};
+
+// ---------- 電田計 ----------
+const lcdTex = (screen: string, mood: string) => {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 256;
+  const g = cv.getContext("2d")!;
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#C9EDB4"); gr.addColorStop(1, "#A9D995");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = "rgba(30,60,26,0.07)"; g.font = "900 150px Black"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText("8888", 492, 138);
+  g.fillStyle = "#1E3A1A"; g.strokeStyle = "#1E3A1A"; g.lineCap = "round";
+  if (screen) {
+    let fs = 170; g.font = `900 ${fs}px Black`;
+    while (g.measureText(screen).width > 470 && fs > 30) { fs -= 4; g.font = `900 ${fs}px Black`; }
+    g.fillText(screen, 492, 138);
+  } else {
+    // 顔：きりっとした眉と目
+    g.lineWidth = 24;
+    const happy = mood === "happy";
+    g.beginPath(); g.moveTo(110, happy ? 78 : 66); g.lineTo(220, happy ? 78 : 100); g.stroke();
+    g.beginPath(); g.moveTo(402, happy ? 78 : 66); g.lineTo(292, happy ? 78 : 100); g.stroke();
+    if (happy) { g.lineWidth = 22; g.beginPath(); g.arc(170, 170, 34, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(342, 170, 34, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    else { g.fillRect(140, 135, 66, 40); g.fillRect(306, 135, 66, 40); }
+  }
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  return tx;
+};
+
+export const Kei: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix; t: number; screen?: string; mood?: string; glint?: number }> = ({ p = [0, 0, 0], ry = 0, pose = "stand", mix, t, screen = "", mood = "", glint = -1 }) => {
+  const SY = 1.3, SX = 0.25, HX = 0.11, HY = 0.84;
+  const j = poseMix(pose, mix, t, SX, SY, HX, HY);
+  const tex = useMemo(() => lcdTex(screen, mood), [screen, mood]);
+  const suit = "#2B3A5C", glove = "#FAFAFA";
+  const arm = (e: V3, h: V3, s: number) => (<>
+    <Seg a={[s * SX, SY, 0]} b={e} rad={0.068} c={suit} /><Seg a={e} b={h} rad={0.062} c={suit} />
+    <Ball p={h} rad={0.078} c={glove} rough={0.5} />
+  </>);
+  return (
+    <group position={[p[0], p[1] + j.bob - j.drop, p[2]]} rotation={[0, ry, 0]}>
+      {/* 脚 */}
+      <Seg a={[-HX, HY, 0]} b={j.kL} rad={0.078} c={suit} /><Seg a={j.kL} b={j.fL} rad={0.072} c={suit} />
+      <Seg a={[HX, HY, 0]} b={j.kR} rad={0.078} c={suit} /><Seg a={j.kR} b={j.fR} rad={0.072} c={suit} />
+      <RB p={[j.fL[0], j.fL[1] - 0.05, j.fL[2] + 0.05]} s={[0.15, 0.1, 0.28]} rad={0.045} c="#1A1A1E" rough={0.35} />
+      <RB p={[j.fR[0], j.fR[1] - 0.05, j.fR[2] + 0.05]} s={[0.15, 0.1, 0.28]} rad={0.045} c="#1A1A1E" rough={0.35} />
+      <group position={[0, HY, 0]} rotation={[j.tilt, 0, 0]}>
+        <group position={[0, -HY, 0]}>
+          {/* 胴（スーツ） */}
+          <RB p={[0, 1.08, 0]} s={[0.5, 0.56, 0.28]} rad={0.11} c={suit} />
+          <mesh position={[0, 1.2, 0.141]} castShadow><circleGeometry args={[0.09, 3, -Math.PI / 2]} /><M c="#FFFFFF" /></mesh>
+          <RB p={[0, 1.13, 0.15]} s={[0.07, 0.2, 0.03]} rad={0.012} c="#F08A3C" />
+          {arm(j.eL, j.hL, -1)}{arm(j.eR, j.hR, 1)}
+          {pose === "thumbs" ? <Seg a={[j.hR[0], j.hR[1] + 0.04, j.hR[2]]} b={[j.hR[0], j.hR[1] + 0.13, j.hR[2]]} rad={0.03} c={glove} /> : null}
+          {pose === "phone" ? <RB p={[j.hR[0] - 0.02, j.hR[1] + 0.04, j.hR[2] + 0.02]} s={[0.04, 0.16, 0.08]} rad={0.012} c="#222" /> : null}
+          {pose === "vcall" || pose === "hang" ? <group position={[j.hR[0], j.hR[1] + 0.08, j.hR[2]]} rotation={[-0.35, pose === "hang" ? -0.6 : 0, 0]}>
+            <RB s={[0.09, 0.17, 0.015]} rad={0.012} c="#1A1A1E" /><mesh position={[0, 0, -0.009]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.08, 0.155]} /><meshBasicMaterial color={pose === "hang" ? "#E0463C" : "#9FD0FF"} /></mesh>
+          </group> : null}
+          {pose === "read" ? <RB p={[0, SY - 0.12, 0.37]} s={[0.3, 0.2, 0.01]} r={[-0.5, 0, 0]} rad={0.003} c="#FFFDF2" /> : null}
+          {pose === "write" ? <>
+            <RB p={[j.hL[0] + 0.07, j.hL[1] + 0.02, j.hL[2] + 0.02]} s={[0.22, 0.28, 0.012]} r={[-0.9, 0, 0]} rad={0.004} c="#FFFDF2" />
+            <Seg a={[j.hR[0], j.hR[1], j.hR[2]]} b={[j.hR[0] + 0.02, j.hR[1] + 0.12, j.hR[2] - 0.04]} rad={0.012} c="#2F6FD6" />
+          </> : null}
+          {/* 首と頭（電卓） */}
+          <Seg a={[0, 1.36, 0]} b={[0, 1.42, 0]} rad={0.05} c="#DDD" />
+          <group position={[0, 1.4, 0]} rotation={[j.head, j.headY, 0]}>
+            <RB p={[0, 0.29, 0]} s={[0.46, 0.6, 0.24]} rad={0.07} c="#3B3F46" rough={0.45} />
+            <RB p={[0.06, 0.545, 0.115]} s={[0.26, 0.05, 0.02]} rad={0.008} c="#4A2F3A" rough={0.2} />
+            {[0, 1, 2, 3].map((i) => <RB key={i} p={[-0.045 + i * 0.065, 0.545, 0.126]} s={[0.003, 0.04, 0.004]} rad={0.001} c="#6E5060" cast={false} />)}
+            <RB p={[-0.135, 0.545, 0.118]} s={[0.09, 0.03, 0.01]} rad={0.004} c="#C9CDD4" cast={false} />
+            <RB p={[0, 0.405, 0.115]} s={[0.39, 0.2, 0.03]} rad={0.02} c="#1C1E22" />
+            <mesh position={[0, 0.405, 0.132]}><planeGeometry args={[0.35, 0.165]} /><meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.45} roughness={0.3} /></mesh>
+            {glint >= 0 && glint <= 1 ? <mesh position={[-0.22 + glint * 0.44, 0.405, 0.135]} rotation={[0, 0, -0.5]}><planeGeometry args={[0.05, 0.3]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.85 * Math.sin(glint * Math.PI)} depthWrite={false} /></mesh> : null}
+            {[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => (
+              <RB key={`${r}${c}`} p={[-0.135 + c * 0.09, 0.23 - r * 0.075, 0.125]} s={[0.07, 0.055, 0.04]} rad={0.015} c={c === 3 ? "#F08A3C" : r === 2 && c === 0 ? "#E0463C" : "#ECECEC"} rough={0.4} />
+            )))}
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+};
+
+// ---------- 人（失敗役） ----------
+export type Look = { skin: string; hair: string; top: string; pants: string; shoe?: string };
+export const MAN: Look = { skin: "#EDC3A0", hair: "#3A2C22", top: "#C9A46A", pants: "#5C6B80", shoe: "#3A2E28" };
+export const Man: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix; t: number; face?: "normal" | "shock" | "sad" | "tired"; look?: Look; sweat?: boolean; eyePop?: number; cop?: boolean; warrant?: THREE.Texture | null }> = ({ p = [0, 0, 0], ry = 0, pose = "stand", mix, t, face = "normal", look = MAN, sweat, eyePop = 0, cop, warrant }) => {
+  const SY = 1.36, SX = 0.21, HX = 0.1, HY = 0.86, L = look;
+  const j = poseMix(pose, mix, t, SX, SY, HX, HY);
+  // まばたき：約3秒ごとに一瞬とじる（おどろいている時はしない）
+  const bl = face === "shock" ? 1 : (t % 3.1 < 0.1 ? 0.12 : 1);
+  const ep = 1 + eyePop;
+  const arm = (e: V3, h: V3, s: number) => (<>
+    <Seg a={[s * SX, SY, 0]} b={e} rad={0.058} c={L.top} /><Seg a={e} b={h} rad={0.052} c={L.top} />
+    <Ball p={h} rad={0.055} c={L.skin} />
+  </>);
+  const eyeW = face === "shock" ? 0.036 : 0.03, pup = face === "shock" ? 0.012 : 0.017;
+  const lidY = face === "tired" ? 0.012 : 0;
+  return (
+    <group position={[p[0], p[1] + j.bob - j.drop, p[2]]} rotation={[0, ry, 0]}>
+      <Seg a={[-HX, HY, 0]} b={j.kL} rad={0.07} c={L.pants} /><Seg a={j.kL} b={j.fL} rad={0.064} c={L.pants} />
+      <Seg a={[HX, HY, 0]} b={j.kR} rad={0.07} c={L.pants} /><Seg a={j.kR} b={j.fR} rad={0.064} c={L.pants} />
+      <RB p={[j.fL[0], j.fL[1] - 0.05, j.fL[2] + 0.05]} s={[0.13, 0.09, 0.26]} rad={0.04} c={L.shoe ?? "#333"} />
+      <RB p={[j.fR[0], j.fR[1] - 0.05, j.fR[2] + 0.05]} s={[0.13, 0.09, 0.26]} rad={0.04} c={L.shoe ?? "#333"} />
+      <group position={[0, HY, 0]} rotation={[j.tilt, 0, 0]}>
+        <group position={[0, -HY, 0]}>
+          <RB p={[0, 1.12, 0]} s={[0.42, 0.56, 0.25]} rad={0.1} c={L.top} />
+          <RB p={[0, 1.12, 0.122]} s={[0.03, 0.5, 0.01]} rad={0.004} c="#8A6E3E" />
+          {arm(j.eL, j.hL, -1)}{arm(j.eR, j.hR, 1)}
+          {pose === "phone" ? <RB p={[j.hR[0] - 0.03, j.hR[1] + 0.03, j.hR[2] + 0.03]} s={[0.04, 0.15, 0.08]} rad={0.012} c="#222" e="#6FB8FF" ei={0.2} /> : null}
+          {pose === "vcall" || pose === "hang" ? <group position={[j.hR[0], j.hR[1] + 0.07, j.hR[2]]} rotation={[-0.35, 0, 0]}>
+            <RB s={[0.085, 0.16, 0.015]} rad={0.012} c="#1A1A1E" /><mesh position={[0, 0, -0.009]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.075, 0.145]} /><meshBasicMaterial color="#9FD0FF" /></mesh>
+            <pointLight position={[0, 0, -0.15]} intensity={0.18} distance={0.6} color="#9FD0FF" />
+          </group> : null}
+          {pose === "present" && warrant ? <group position={[j.hR[0] + 0.08, j.hR[1] + 0.12, j.hR[2] + 0.04]}>
+            <mesh castShadow><planeGeometry args={[0.32, 0.44]} /><meshStandardMaterial map={warrant} side={THREE.DoubleSide} emissiveMap={warrant} emissive="#ffffff" emissiveIntensity={0.25} /></mesh>
+          </group> : null}
+          {cop ? <><RB p={[0, 1.33, 0.13]} s={[0.07, 0.07, 0.02]} rad={0.01} c="#E8C35A" /><RB p={[0, 0.88, 0]} s={[0.44, 0.06, 0.27]} rad={0.02} c="#1A1A1A" /></> : null}
+          <Seg a={[0, 1.38, 0]} b={[0, 1.46, 0]} rad={0.055} c={L.skin} />
+          <group position={[0, 1.46, 0]} rotation={[j.head, j.headY, 0]}>
+            <Ball p={[0, 0.15, 0]} rad={0.15} s={[1, 1.12, 1]} c={L.skin} rough={0.7} />
+            <Ball p={[-0.15, 0.14, 0]} rad={0.035} c={L.skin} /><Ball p={[0.15, 0.14, 0]} rad={0.035} c={L.skin} />
+            <Ball p={[0, 0.2, -0.018]} rad={0.154} s={[1.0, 0.82, 1.0]} c={L.hair} rough={0.85} />
+            <Ball p={[0.03, 0.27, 0.075]} rad={0.1} s={[1.25, 0.38, 0.8]} c={L.hair} rough={0.85} />
+            {/* 目 */}
+            {[-1, 1].map((s) => (
+              <group key={s} position={[s * 0.055, 0.15, 0.135]} scale={[ep, ep * bl, ep]}>
+                <Ball rad={eyeW} s={[1, 1.15, 0.5]} c="#FFFFFF" rough={0.3} />
+                <Ball p={[0, -lidY, 0.016]} rad={pup} c="#1A1410" rough={0.2} />
+                <RB p={[0, face === "shock" ? 0.075 : 0.058, 0.01]} r={[0, 0, face === "sad" ? -s * 0.35 : face === "shock" ? s * 0.15 : -s * 0.08]} s={[0.065, 0.016, 0.02]} rad={0.007} c={L.hair} />
+                {face === "tired" ? <RB p={[0, 0.02, 0.018]} s={[0.07, 0.022, 0.01]} rad={0.006} c={L.skin} /> : null}
+              </group>
+            ))}
+            <Ball p={[0, 0.1, 0.15]} rad={0.022} s={[1, 1, 0.9]} c="#E2B08C" />
+            {face === "shock" ? <Ball p={[0, 0.04, 0.135]} rad={0.02} s={[1, 1.35, 0.45]} c="#5A2222" />
+              : face === "sad" ? <RB p={[0, 0.04, 0.138]} r={[0, 0, 0]} s={[0.06, 0.012, 0.01]} rad={0.005} c="#7A3A3A" />
+              : <RB p={[0, 0.045, 0.138]} s={[0.055, 0.012, 0.01]} rad={0.005} c="#8A4A3A" />}
+            {cop ? <>
+              <mesh position={[0, 0.3, 0]} castShadow><cylinderGeometry args={[0.165, 0.155, 0.11, 24]} /><M c="#1F2A44" /></mesh>
+              <mesh position={[0, 0.36, 0]} castShadow><cylinderGeometry args={[0.18, 0.165, 0.03, 24]} /><M c="#1F2A44" /></mesh>
+              <RB p={[0, 0.245, 0.12]} s={[0.24, 0.02, 0.12]} rad={0.008} c="#111" />
+              <RB p={[0, 0.31, 0.162]} s={[0.05, 0.05, 0.01]} rad={0.008} c="#E8C35A" />
+              {[-1, 1].map((k) => <RB key={k} p={[k * 0.058, 0.155, 0.152]} s={[0.075, 0.05, 0.015]} rad={0.012} c="#0B0B0B" rough={0.15} />)}
+              <RB p={[0, 0.155, 0.155]} s={[0.05, 0.01, 0.01]} rad={0.003} c="#0B0B0B" />
+              <RB p={[0, 0.075, 0.145]} s={[0.1, 0.025, 0.02]} rad={0.01} c="#2A1E16" />
+            </> : null}
+            {sweat ? <Ball p={[-0.15, 0.24 - ((t * 0.5 + 0.07) % 0.15), 0.07]} rad={0.018} s={[1, 1.4, 1]} c="#9FDCFF" e="#9FDCFF" ei={0.4} /> : null}
+            {sweat ? <Ball p={[0.15, 0.22 - ((t * 0.4) % 0.15), 0.07]} rad={0.022} s={[1, 1.4, 1]} c="#9FDCFF" e="#9FDCFF" ei={0.4} /> : null}
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+};
+
+// ---------- 住宅街 ----------
+const stripeTex = () => {
+  const cv = document.createElement("canvas"); cv.width = 64; cv.height = 256; const g = cv.getContext("2d")!;
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#1A1A1A" : "#F2C230"; g.beginPath(); g.moveTo(0, i * 32); g.lineTo(64, i * 32 - 20); g.lineTo(64, i * 32 + 12); g.lineTo(0, i * 32 + 32); g.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+const blockTex = () => {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const g = cv.getContext("2d")!;
+  g.fillStyle = "#C4BFB4"; g.fillRect(0, 0, 256, 128); g.strokeStyle = "#A39E92"; g.lineWidth = 3;
+  for (let y = 0; y <= 128; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) { const xx = x * 64 + (y % 2 ? 32 : 0); g.beginPath(); g.moveTo(xx, y * 32); g.lineTo(xx, y * 32 + 32); g.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+};
+
+const Pole: React.FC<{ p: V3; tex: THREE.Texture }> = ({ p, tex }) => (
+  <group position={p}>
+    <mesh position={[0, 4.5, 0]} castShadow><cylinderGeometry args={[0.13, 0.17, 9, 20]} /><M c="#B9B6AE" r={0.8} /></mesh>
+    <mesh position={[0, 1.0, 0]}><cylinderGeometry args={[0.18, 0.18, 1.8, 20]} /><meshStandardMaterial map={tex} roughness={0.6} /></mesh>
+    <RB p={[0, 7.8, 0]} s={[1.6, 0.1, 0.1]} c="#7A7A7A" rad={0.02} />
+    <mesh position={[0.5, 7.2, 0]} castShadow><cylinderGeometry args={[0.22, 0.22, 0.6, 14]} /><M c="#8C8C8C" /></mesh>
+  </group>
+);
+
+const House: React.FC<{ p: V3; c: string; roof: string; ry?: number; w?: number }> = ({ p, c, roof, ry = 0, w = 6 }) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <RB p={[0, 3, 0]} s={[w, 6, 6]} c={c} rad={0.04} rough={0.85} />
+    <mesh position={[0, 6.9, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1.15 * w / 6, 1, 1.15]} castShadow><coneGeometry args={[4.6, 1.9, 4]} /><M c={roof} r={0.7} /></mesh>
+    {[[-1.5, 4.3], [1.5, 4.3], [-1.5, 1.6], [1.6, 1.6]].map(([x, y], i) => (
+      <group key={i} position={[x * w / 6, y, 3.01]}>
+        <RB s={[1.3, 1.1, 0.08]} c="#F4F4F0" rad={0.02} />
+        <RB p={[0, 0, 0.03]} s={[1.1, 0.92, 0.04]} c="#5E7C99" rad={0.01} rough={0.15} />
+      </group>
+    ))}
+    <RB p={[0, 5.15, 3.2]} s={[w * 0.9, 0.08, 0.5]} c="#8A8A8A" rad={0.02} />
+  </group>
+);
+
+export const Town: React.FC<{ len?: number }> = ({ len = 90 }) => {
+  const st = useMemo(stripeTex, []);
+  const bt = useMemo(() => { const t = blockTex(); t.repeat.set(len / 2.4, 1); return t; }, [len]);
+  const houses = ["#F1ECE2", "#E6DCCB", "#D9DDE0", "#EFE3D0", "#E9E9E9", "#D8CFC0"];
+  const roofs = ["#4A4E57", "#5A4A42", "#3F4752", "#6A5848"];
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -len / 2 + 10]} receiveShadow><planeGeometry args={[60, len]} /><M c="#6E6F73" r={0.95} /></mesh>
+      {[-1.9, 1.9].map((x) => <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.005, -len / 2 + 10]} receiveShadow><planeGeometry args={[0.15, len]} /><M c="#EDEDED" r={0.9} /></mesh>)}
+      {[-2.6, 2.6].map((x) => (
+        <group key={x}>
+          <mesh position={[x, 0.7, -len / 2 + 10]} castShadow receiveShadow><boxGeometry args={[0.2, 1.4, len]} /><meshStandardMaterial map={bt} roughness={0.9} /></mesh>
+          <RB p={[x, 1.43, -len / 2 + 10]} s={[0.26, 0.07, len]} c="#B3AEA3" rad={0.02} />
+        </group>
+      ))}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <React.Fragment key={i}>
+          <House p={[-6.2, 0, 6 - i * 9]} c={houses[i % 6]} roof={roofs[i % 4]} ry={Math.PI / 2} />
+          <House p={[6.2, 0, 2 - i * 9]} c={houses[(i + 3) % 6]} roof={roofs[(i + 1) % 4]} ry={-Math.PI / 2} />
+        </React.Fragment>
+      ))}
+      {Array.from({ length: 6 }).map((_, i) => <Pole key={i} p={[2.3, 0, 4 - i * 14]} tex={st} />)}
+      {[7.3, 7.0].map((y, k) => <mesh key={k} position={[2.3 + 0.6 * k, y, -30]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.015, 0.015, 90, 6]} /><M c="#222" /></mesh>)}
+      {/* 自販機 */}
+      <group position={[-2.1, 0, -3]} rotation={[0, Math.PI / 2, 0]}>
+        <RB p={[0, 0.9, 0]} s={[0.95, 1.8, 0.7]} c="#D9332B" rad={0.04} />
+        <RB p={[0, 1.2, 0.36]} s={[0.8, 0.8, 0.02]} c="#EAF4FF" rad={0.01} e="#DDEEFF" ei={0.5} />
+      </group>
+      {/* 木 */}
+      {[[-3.6, 0, -12], [3.7, 0, -20], [-3.6, 0, -28]].map((q, i) => (
+        <group key={i} position={q as V3}>
+          <mesh position={[0, 1.5, 0]} castShadow><cylinderGeometry args={[0.12, 0.16, 3, 10]} /><M c="#6B4A32" /></mesh>
+          <Ball p={[0, 3.4, 0]} rad={1.3} c={["#D9822B", "#C9612A", "#E0A23A"][i]} rough={0.9} />
+          <Ball p={[0.6, 2.9, 0.4]} rad={0.9} c={["#E39A3A", "#D47335", "#C9822B"][i]} rough={0.9} />
+        </group>
+      ))}
+    </group>
+  );
+};
+
+// ---------- 部屋（夜）とニセ警察の事務所 ----------
+const nightTex = () => {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256; const g = cv.getContext("2d")!;
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#0B1230"); gr.addColorStop(1, "#27305A"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9; i++) { const x = i * 30 - 5, h = 60 + ((i * 53) % 90); g.fillStyle = "#151A33"; g.fillRect(x, 256 - h, 26, h);
+    for (let y = 256 - h + 6; y < 250; y += 12) for (let xx = x + 4; xx < x + 22; xx += 8) if ((xx * 7 + y * 3) % 5 < 2) { g.fillStyle = "#FFD98A"; g.fillRect(xx, y, 4, 5); } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+const signTex2 = (txt: string) => {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 192; const g = cv.getContext("2d")!;
+  g.fillStyle = "#F4F1E8"; g.fillRect(0, 0, 512, 192); g.strokeStyle = "#1B2B5A"; g.lineWidth = 10; g.strokeRect(8, 8, 496, 176);
+  g.fillStyle = "#1B2B5A"; g.font = "900 118px Black"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 290, 100);
+  g.fillStyle = "#E8C35A"; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 22 : 50; g.lineTo(80 + Math.cos(a) * r, 96 + Math.sin(a) * r); } g.fill();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+export const Room: React.FC<{ p: V3; wall?: string }> = ({ p, wall = "#D9CBB4" }) => {
+  const nt = useMemo(nightTex, []);
+  return (
+    <group position={p}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[8, 8]} /><M c="#9A7452" r={0.7} /></mesh>
+      {Array.from({ length: 10 }).map((_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-4 + i * 0.8, 0.002, 0]}><planeGeometry args={[0.01, 8]} /><M c="#7C5A3E" /></mesh>)}
+      <mesh position={[0, 1.6, -1.6]} receiveShadow><planeGeometry args={[8, 3.2]} /><M c={wall} r={0.9} /></mesh>
+      <mesh position={[-2.4, 1.6, 0]} rotation={[0, Math.PI / 2, 0]} receiveShadow><planeGeometry args={[8, 3.2]} /><M c={wall} r={0.9} /></mesh>
+      <mesh position={[2.4, 1.6, 0]} rotation={[0, -Math.PI / 2, 0]} receiveShadow><planeGeometry args={[8, 3.2]} /><M c={wall} r={0.9} /></mesh>
+      {/* 窓（夜の町） */}
+      <RB p={[0.9, 1.7, -1.58]} s={[1.5, 1.1, 0.05]} c="#EDEDED" rad={0.02} />
+      <mesh position={[0.9, 1.7, -1.55]}><planeGeometry args={[1.36, 0.96]} /><meshBasicMaterial map={nt} /></mesh>
+      <RB p={[0.9, 1.7, -1.54]} s={[0.04, 0.96, 0.02]} c="#EDEDED" rad={0.01} />
+      {/* ベッド */}
+      <group position={[-1.5, 0, -0.6]}>
+        <RB p={[0, 0.22, 0]} s={[1.0, 0.44, 1.9]} c="#6B5440" rad={0.05} />
+        <RB p={[0, 0.5, 0.05]} s={[0.94, 0.14, 1.8]} c="#EEF1F5" rad={0.06} />
+        <RB p={[0, 0.6, 0.25]} s={[0.96, 0.1, 1.3]} c="#5C7FB5" rad={0.05} />
+        <RB p={[0, 0.63, -0.68]} s={[0.6, 0.14, 0.32]} c="#FFFFFF" rad={0.07} />
+      </group>
+      {/* 机とランプ */}
+      <group position={[1.6, 0, -1.1]}>
+        <RB p={[0, 0.72, 0]} s={[1.1, 0.06, 0.6]} c="#C9A27A" rad={0.02} />
+        {[[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]].map(([x, z], i) => <RB key={i} p={[x, 0.36, z]} s={[0.05, 0.72, 0.05]} c="#8E6E50" rad={0.01} />)}
+        <mesh position={[-0.3, 0.98, 0]}><coneGeometry args={[0.14, 0.18, 20, 1, true]} /><M c="#F2D9A0" e="#FFD58A" ei={0.8} /></mesh>
+        <pointLight position={[-0.3, 0.95, 0.05]} intensity={2.2} distance={5} decay={1.6} color="#FFC97A" castShadow={false} />
+      </group>
+      <RB p={[-0.6, 1.9, -1.58]} s={[0.6, 0.8, 0.02]} c="#E46A4E" rad={0.01} />
+    </group>
+  );
+};
+export const Office: React.FC<{ p: V3; sign?: string }> = ({ p, sign = "警祭" }) => {
+  const st = useMemo(() => signTex2(sign), [sign]);
+  return (
+    <group position={p}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[8, 8]} /><M c="#5E6168" r={0.9} /></mesh>
+      <mesh position={[0, 1.6, -1.2]} receiveShadow><planeGeometry args={[8, 3.2]} /><M c="#B9BEC4" r={0.9} /></mesh>
+      <mesh position={[0.42, 1.5, -1.17]}><planeGeometry args={[0.8, 0.3]} /><meshStandardMaterial map={st} emissiveMap={st} emissive="#fff" emissiveIntensity={0.2} /></mesh>
+      {/* ブラインド */}
+      {Array.from({ length: 12 }).map((_, i) => <RB key={i} p={[1.55, 1.2 + i * 0.07, -1.16]} s={[0.9, 0.035, 0.02]} c="#DCDCD6" rad={0.005} />)}
+      {Array.from({ length: 12 }).map((_, i) => <RB key={"b" + i} p={[-1.55, 1.2 + i * 0.07, -1.16]} s={[0.9, 0.035, 0.02]} c="#DCDCD6" rad={0.005} />)}
+      <RB p={[0, 0.74, 0.55]} s={[1.6, 0.06, 0.7]} c="#4A3A2E" rad={0.02} />
+      <RB p={[0, 0.37, 0.55]} s={[1.5, 0.7, 0.6]} c="#3A2E24" rad={0.02} />
+      <mesh position={[0, 3.0, 0.5]}><boxGeometry args={[1.2, 0.04, 0.2]} /><M c="#fff" e="#E8F0FF" ei={1.2} /></mesh>
+    </group>
+  );
+};
+export const NightLight: React.FC<{ cool?: boolean }> = ({ cool }) => (<>
+  <hemisphereLight args={[cool ? "#C9D6F0" : "#7484B4", cool ? "#5A5A60" : "#3A3040", cool ? 0.9 : 0.8]} />
+  <directionalLight position={[2, 5, 4]} intensity={cool ? 1.6 : 1.0} color={cool ? "#F2F6FF" : "#AFC0FF"} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+  <ambientLight intensity={0.18} />
+  <color attach="background" args={[cool ? "#8A9099" : "#1A1D2E"]} />
+</>);
+export const warrantTex = () => {
+  const cv = document.createElement("canvas"); cv.width = 320; cv.height = 440; const g = cv.getContext("2d")!;
+  g.fillStyle = "#FFFDF2"; g.fillRect(0, 0, 320, 440); g.strokeStyle = "#8C1C1C"; g.lineWidth = 8; g.strokeRect(10, 10, 300, 420);
+  g.fillStyle = "#111"; g.font = "900 74px Black"; g.textAlign = "center"; g.fillText("逮捕状", 160, 100);
+  g.fillStyle = "#777"; for (let y = 140; y < 360; y += 26) g.fillRect(40, y, 240 - ((y * 7) % 60), 8);
+  g.fillStyle = "#D42A2A"; g.beginPath(); g.arc(240, 380, 30, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+
+// ---------- 光とカメラ ----------
+const mix = (a: string, b: string, k: number) => "#" + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+export const DayLight: React.FC<{ warm?: number }> = ({ warm = 0 }) => (<>
+  <hemisphereLight args={[mix("#DCEBFF", "#FFC9A0", warm), mix("#8A7F70", "#6A4E52", warm), 1.1 - 0.35 * warm]} />
+  <directionalLight position={[-8, 14 - 9 * warm, 9]} intensity={2.6 - 0.6 * warm} color={mix("#FFF1DC", "#FF9A55", warm)} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+  <ambientLight intensity={0.25} />
+  <fog attach="fog" args={[mix("#D6E4EE", "#E8A888", warm), 18, 75]} />
+  <color attach="background" args={[mix("#BFD8EC", "#F0A07A", warm)]} />
+</>);
+
+export const Cam: React.FC<{ pos: V3; look: V3; fov?: number; roll?: number }> = ({ pos, look, fov = 40, roll = 0 }) => {
+  const { camera, gl } = useThree();
+  gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
+  camera.position.set(...pos);
+  (camera as THREE.PerspectiveCamera).fov = fov;
+  camera.lookAt(...look);
+  if (roll) camera.rotateZ(roll);
+  (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
+  return null;
+};
