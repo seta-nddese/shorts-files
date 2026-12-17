@@ -8,23 +8,23 @@ OUT = f"/home/user/work/dk/{ID}"; os.makedirs(OUT + "/cache", exist_ok=True)
 H = "http://127.0.0.1:50021"; op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SR, FPS = 48000, 30
 NARR = dict(id=13, speed=1.08, inton=1.0, sbv2=True)  # ナレーションは Style-Bert-VITS2（jvnv-M2）
-F = (0.6, 8)
+F = None  # 語尾を下げる加工は声がロボットっぽくなるので使わない（2026-12-17）
 SB = {
- "雪で車が動けなくても、生き残りたければ、エンジンをかけたまま眠るな。": ("Fear", 2, None, F),
- "JAFのテストでは、マフラーが雪にうまると、たった16分で、危ないレベルに。": ("Surprise", 4, None, F),
+ "雪で車が動けなくても、生き残りたいなら、エンジンをかけたまま眠るな。": ("Fear", 2, None, F),
+ "JAFのテストでは、マフラーが雪にうまると、たった16分で、危ないレベルに。": ("Surprise", 3, None, F),
  "ひどい雪で、車が動けなくなった。": ("Sad", 3, None, F),
- "雪がつもって、マフラーがうまった。": ("Fear", 4, None, F),
+ "雪がつもって、マフラーがうまった。": ("Fear", 3, None, F),
  "逃げ場をなくした排気ガスが、車の中に入ってくる。": ("Fear", 3, None, F),
- "男は、そのまま目を覚まさなかった。": ("Sad", 5, None, (0.7, 8)),
+ "男は、そのまま目を覚まさなかった。": ("Sad", 4, None, None),
  "雪で車が動けなくても、電田計は": ("Happy", 2, None, None),
- "まず、できるだけエンジンを切る。寒さは、毛布やカイロでしのぐ。": ("Happy", 4, None, F),
+ "まず、できるだけエンジンを切る。寒さは、毛布やカイロでしのぐ。": ("Happy", 3, None, F),
  "エンジンをかけるなら、マフラーのまわりの雪を、こまめにどける。": ("Happy", 3, None, F),
  "窓を少し開けても、それだけでは防げない。": ("Angry", 3, None, F),
  "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番に電話。": ("Happy", 3, None, None),
- "あなたの車に、スコップ、積んでる？": ("Happy", 5, None, None),
+ "あなたの車に、スコップ、積んでる？": ("Happy", 4, None, None),
  "電田計は": ("Happy", 2, None, None),
  "さむっ…暖房つけて待とう。": ("Sad", 2, None, None),
- "なんか…ねむい…": ("Sad", 4, None, None),
+ "なんか…ねむい…": ("Sad", 3, None, None),
  "いつも、計算どおり。": ("Neutral", 1, None, None),
  "暖房、オン…": ("Happy", 2, None, None),
  "…計算、しなおし。": ("Sad", 2, None, None),
@@ -34,13 +34,13 @@ YOMI = [("電田計", "デンダケイ"), ("シャープ9910", "シャープ、�
 def yomi(t):
     for k, r in YOMI: t = t.replace(k, r)
     return t
-TAKE = {"雪で車が動けなくても、生き残りたければ、エンジンをかけたまま眠るな。": 3, "…計算、しなおし。": 2, "窓を少し開けても、それだけでは防げない。": 2, "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番に電話。": 2}
+TAKE = {"雪で車が動けなくても、生き残りたいなら、エンジンをかけたまま眠るな。": 2, "いつも、計算どおり。": 3, "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番に電話。": 2}
 def sbv2_all(lines):
     jobs = []
     for t in lines:
         st, w, acc, *rest = SB[t]; fall = rest[0] if rest else None
-        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}|emo1.3|{yomi(t)}{"|t" + str(TAKE[t]) if t in TAKE else ""}".encode()).hexdigest() + ".wav"
-        jobs.append(dict(out=out, text=yomi(t), style=st, w=w, acc=acc, model="jvnv-M2-jp", fall=fall, inton=1.3, sdp=0.5))
+        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}|nat1.1|{yomi(t)}{"|t" + str(TAKE[t]) if t in TAKE else ""}".encode()).hexdigest() + ".wav"
+        jobs.append(dict(out=out, text=yomi(t), style=st, w=w, acc=acc, model="jvnv-M2-jp", fall=fall, inton=1.1, sdp=0.5))
     json.dump(jobs, open(f"{OUT}/sb_jobs.json", "w"), ensure_ascii=False)
     os.system(f"/home/user/work/sbv2env/bin/python /home/user/youtube/dk/sbv2_batch.py {OUT}/sb_jobs.json 2>&1 | grep '^ok'")
     return {t: j["out"] for t, j in zip(lines, jobs)}
@@ -56,7 +56,7 @@ S = [
     # 0秒目：雪にうもれた車の中で、排気ガスがたまっている
     dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
          ev=[(0, "hit")], sfx=[(0, "impact-heavy-hard", -6), (0.4, "bass-rumble-long", -10)],
-         say=[("雪で車が/動けなくても、/生き残りたければ、/エンジンを/かけたまま/眠るな。", NARR)]),
+         say=[("雪で車が/動けなくても、/生き残りたいなら、/エンジンを/かけたまま/眠るな。", NARR)]),
     dict(SN, who="man", pose="sitsleep", face="tired", cams=["muffler"], z=0, snow=0.9, gas=0.8, engine=True, mark=True,
          num=dict(top="マフラーが雪にうまると", n=16, unit="分", sub="車内が危ないレベル（JAFのテスト）", tag="たった16分！", src="出典：JAFユーザーテスト（2015年）"),
          sfx=[(0, "data-countup-medium", -6), (26, "impact-medium-hard", -4)],
