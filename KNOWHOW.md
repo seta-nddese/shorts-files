@@ -392,6 +392,8 @@ npx remotion still src/index.ts KvThumb1 /home/user/work/kei/kv1/thumb.png
 - 電田計の声：白上虎太郎（id 12）＋ロボット加工（55Hzのゆらぎ＋短いエコー）。speed 1.0・intonation 1.0（ふつう）。この抑揚で今後も固定（ユーザーOK 2026-12-16）。ナレーションは青山龍星 id 13・speed 1.08・intonation 1.1。設定は /home/user/youtube/dk/dk2.py。
 - 田中（絶対生き残る田中）から取り入れた型：最初の1コマ＝最後の1コマ（ループ）、間違いに大きな赤✕、最後に✕◯の左右比較、1〜2秒ごとにカメラを切りかえる。
 
+- Blender（bpy 5.3、pipで入る）を試した（2026-12-17）：見た目は良くなるが、GPUなしのこの環境では半分の大きさでも1枚25秒かかり、動画には遅すぎる。ユーザー判断で不採用。注意：bpyの基本図形は、作った位置が頂点の座標に入る（location が 0 のまま）。
+
 ## 21. 電田計の声とアニメを「田中レベル」に上げたやり方（2026-12-16）
 - ナレーションは Style-Bert-VITS2（JVNV男声 jvnv-M2-jp）に変更。感情スタイル（Fear・Sad・Happyなど）を文ごとに選び、アクセントを手で指定する（[ ]＝高い音）。ユーザーOK済み。
   - 準備：Python 3.11 の venv（uv）、numpy<2、setuptools<81。モデルの取得は `HF_HUB_DISABLE_XET=1`。BERTは `.float()` にする。
