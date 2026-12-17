@@ -90,8 +90,9 @@ S = [
          say=[("た、/逮捕…！？", KEI, "タ'、タイホ'？")]),
     dict(who="kei", set="room", pose="stand", cams=["close", "med", "close"], z=0, label="✅ 警察＋ビデオ通話＋お金＝サギ",
          acts=[(0, "kneel"), (4, "stand")], ev=[(4, "hit")],
-         screens=[(0, "ERROR"), (0.22, "警察"), (0.42, "+ビデオ"), (0.62, "+お金"), (0.8, "=サギ")],
-         sfx=[(0, "digital-denied", -4), (4, "impact-medium-hard", -6), (0.8, "data-number-land", -4)],
+         screens=[(0, "ERROR")], screensAt=[(1, "警察"), (2, "+ビデオ"), (3, "+お金"), (6, "=サギ")], labelAtChunk=6,
+         chunkT=[0, 0.30, 1.16, 2.10, 2.94, 4.08, 4.62],  # Whisperで測った言葉の始まり（秒）
+         sfx=[(0, "digital-denied", -4), (4, "impact-medium-hard", -6), (0.86, "data-number-land", -4)],
          say=[("でも、/警察。/ビデオ通話。/お金。/この3つが/そろったら、/詐欺だ。", NARR)]),
     dict(who="kei", set="room", pose="vcall", cams=["close", "low", "med"], z=0, label="✅ 本物の警察は逮捕状を見せない", screen="=サギ",
          say=[("本物の/警察は、/ビデオ通話で/逮捕状を/見せない。/お金を/振り込めとも、/言わない。", NARR)]),
@@ -141,8 +142,9 @@ for i, s in enumerate(S):
         parts = text.split("/")
         x = synth(text.replace("/", ""), v, kana); d = len(x) / SR
         w = [len(pp) for pp in parts] if v.get("sbv2") else [len(synth(pp, v)) for pp in parts]; tot = sum(w); acc = 0
-        for pp, ww in zip(parts, w):
-            chunks.append([round((t + acc / tot * d) * FPS), pp.strip("、。"), v.get("col") or ("y" if v is KEI else s.get("col", "w"))]); acc += ww
+        for ci, (pp, ww) in enumerate(zip(parts, w)):
+            ct = s["chunkT"][ci] if s.get("chunkT") and v is NARR else acc / tot * d
+            chunks.append([round((t + ct) * FPS), pp.strip("、。"), v.get("col") or ("y" if v is KEI else s.get("col", "w"))]); acc += ww
         voices.append((t, x)); t += d + 0.08
     t += 0.12 + s.get("pad", 0)
     df = round(t * FPS) - round(st * FPS)
@@ -151,7 +153,10 @@ for i, s in enumerate(S):
     extra = {}
     if s.get("acts"): extra["acts"] = [[fr(a[0])] + list(a[1:]) for a in s["acts"]]
     if s.get("ev"): extra["ev"] = [[fr(e[0]), e[1]] for e in s["ev"]]
-    if s.get("screens"): extra["screens"] = [[fr(e[0]), e[1]] for e in s["screens"]]
+    if s.get("screensAt"): extra["screens"] = [[fr(e[0]), e[1]] for e in s["screens"]] + [[chunks[k][0] - round(st * FPS), v] for k, v in s["screensAt"]]
+    if s.get("labelAtChunk") is not None: extra["labelAt"] = chunks[s["labelAtChunk"]][0] - round(st * FPS)
+    if s.get("labelAt") is not None: extra["labelAt"] = fr(s["labelAt"])
+    if s.get("screens") and not s.get("screensAt"): extra["screens"] = [[fr(e[0]), e[1]] for e in s["screens"]]
     scenes.append(dict(s, **extra, start=round(st * FPS), end=round(t * FPS), chunks=chunks, say=None, sfx=None))
 total = round((t + 0.6) * FPS); scenes[-1]["end"] = total
 # 最後に最初の場面へもどる（ループ）

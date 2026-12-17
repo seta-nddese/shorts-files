@@ -339,7 +339,7 @@ const Scene: React.FC<{ s: any; f: number; i: number; ok: boolean }> = ({ s, f, 
         <div style={{ fontSize: 96, color: "#fff", ...stroke(18) }}>{s.title[0]}</div>
         <div style={{ fontSize: Math.min(112, 1000 / s.title[1].length), color: s.who === "man" ? "#FF4A3D" : "#FFD93B", ...stroke(20) }}>{s.title[1]}</div>
       </div> : null}
-      {s.label ? <Label text={s.label} lf={lf} /> : null}
+      {s.label && lf >= (s.labelAt ?? 0) ? <Label text={s.label} lf={lf - (s.labelAt ?? 0)} /> : null}
       {cur ? <div style={{ position: "absolute", top: 1180, width: W, textAlign: "center", fontFamily: "Black", fontSize: fsz, color: col, transform: `scale(${0.85 + 0.15 * pop})`, whiteSpace: "nowrap", ...stroke(Math.round(fsz * 0.16)), textShadow: "0 8px 0 rgba(0,0,0,0.35)" }}>{cur[1]}</div> : null}
       {s.sub_card ? <div style={{ position: "absolute", top: 1420, width: W, display: "flex", justifyContent: "center", transform: `scale(${spring({ frame: lf - 10, fps: 30, config: { damping: 10 } })})` }}>
         <div style={{ position: "relative", background: pressed ? "#6B6B6B" : "#E0231B", color: "#fff", fontFamily: "Black", fontSize: 78, padding: "18px 60px", borderRadius: 24, border: "6px solid #fff",
