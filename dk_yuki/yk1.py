@@ -20,7 +20,7 @@ SB = {
  "まず、できるだけエンジンを切る。寒さは、毛布やカイロでしのぐ。": ("Happy", 4, None, F),
  "エンジンをかけるなら、マフラーのまわりの雪を、こまめにどける。": ("Happy", 3, None, F),
  "窓を少し開けても、それだけでは防げない。": ("Angry", 3, None, F),
- "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番。": ("Happy", 3, None, F),
+ "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番に電話。": ("Happy", 3, None, None),
  "あなたの車に、スコップ、積んでる？": ("Happy", 5, None, None),
  "電田計は": ("Happy", 2, None, None),
  "さむっ…暖房つけて待とう。": ("Sad", 2, None, None),
@@ -30,15 +30,16 @@ SB = {
  "…計算、しなおし。": ("Sad", 2, None, None),
  "排気ガスの出口、確保。": ("Happy", 3, None, None),
 }
-YOMI = [("電田計", "デンダケイ"), ("シャープ9910", "シャープ、キュウキュウイチマル"), ("119番", "ひゃくじゅうきゅうばん"), ("カイロ", "かいろ"), ("積んでる", "つんでる"), ("さむっ", "さむい")]
+YOMI = [("電田計", "デンダケイ"), ("シャープ9910", "シャープ、キュウキュウイチマル"), ("119番に電話", "ひゃくじゅうきゅうばんに、でんわ"), ("カイロ", "かいろ"), ("積んでる", "つんでる"), ("さむっ", "さむい")]
 def yomi(t):
     for k, r in YOMI: t = t.replace(k, r)
     return t
+TAKE = {"雪で車が動けなくても、生き残りたければ、エンジンをかけたまま眠るな。": 3, "…計算、しなおし。": 2, "窓を少し開けても、それだけでは防げない。": 2, "動けないときは、道路緊急ダイヤル、シャープ9910。具合が悪ければ、すぐ119番に電話。": 2}
 def sbv2_all(lines):
     jobs = []
     for t in lines:
         st, w, acc, *rest = SB[t]; fall = rest[0] if rest else None
-        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}|emo1.3|{yomi(t)}".encode()).hexdigest() + ".wav"
+        out = f"{OUT}/cache/sb_" + hashlib.md5(f"{t}|{st}|{w}|{acc}|{fall}|emo1.3|{yomi(t)}{"|t" + str(TAKE[t]) if t in TAKE else ""}".encode()).hexdigest() + ".wav"
         jobs.append(dict(out=out, text=yomi(t), style=st, w=w, acc=acc, model="jvnv-M2-jp", fall=fall, inton=1.3, sdp=0.5))
     json.dump(jobs, open(f"{OUT}/sb_jobs.json", "w"), ensure_ascii=False)
     os.system(f"/home/user/work/sbv2env/bin/python /home/user/youtube/dk/sbv2_batch.py {OUT}/sb_jobs.json 2>&1 | grep '^ok'")
@@ -100,7 +101,7 @@ S = [
          say=[("窓を/少し/開けても、/それだけでは/防げない。", NARR)]),
     dict(SN, who="kei", pose="sitphone", cams=["close", "kfront"], z=0, snow=0.85, clear=True, engine=False, blanket=True, label="✅③ 動けないときは #9910", screen="#9910",
          sfx=[(0.15, "phone-keypad", -6), (0.3, "phone-keypad", -6)],
-         say=[("動けない/ときは、/道路緊急/ダイヤル、/シャープ/9910。/具合が/悪ければ、/すぐ/119番。", NARR)]),
+         say=[("動けない/ときは、/道路緊急/ダイヤル、/シャープ/9910。/具合が/悪ければ、/すぐ/119番に/電話。", NARR)]),
     dict(SN, who="kei", pose="sitpoint", cams=["kfront", "close"], z=0, snow=0.85, engine=False, blanket=True, mood="happy",
          sfx=[(0, "notification-success-soft", -8)],
          say=[("あなたの/車に、/スコップ、/積んでる？", NARR)]),
