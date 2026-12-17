@@ -427,3 +427,11 @@ npx remotion still src/index.ts KvThumb1 /home/user/work/kei/kv1/thumb.png
 ### 声の速さ（2026-12-17 ユーザーの指示）
 - せたーんの声は「全体的に早く」。一部ではなく全員。お酒回から全セリフ speedScale 1.2 にした（もち回は1.0で「遅い」と言われた）。
 - 速くすると聞き取りにくい言葉が出る：「空気の道」→「茎の道」、「吐いても外に」→「生えても」、「一気飲みは」→「一揆の実は」。言いかえて Whisper で全部確かめる。
+
+## 電田計③ 雪の車（2026-12-17 夜、ユーザーが寝ているあいだに全部任された）
+- 作り方：/home/user/youtube/dk/yk1.py（nk1.py の型）。3Dは Toy.tsx の SnowCar（雪の夜道・赤い車・マフラー・雪の山・車内の排気ガス・雪）と、座るポーズ sit / sitsleep / sitcold / sitphone / sitthumbs、雪かき shovel。
+- 車に座る場面は set="snow"。外で雪かきするときは out=True。電田計は頭が大きいので、車の屋根を上げる（tall）。
+- カメラ：carwide / carside / rear / muffler / inside / dig / digclose。雪かきは、電田計の正面側（-x）から撮ると、マフラーが体にかくれない。
+- マフラーの赤い輪は depthTest を切って、雪の中でも見えるようにした。
+- 事実：JAFの公式ページは開けないので、WebSearch を jaf.or.jp にしぼって要約で確かめた（16分で400ppm、除雪するとほぼ0、窓5cmでも約40分で400ppm）。
+- Whisper：「大雪で」は「お雪で」と聞こえたので「ひどい雪で」に変えた。
