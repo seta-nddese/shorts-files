@@ -22,6 +22,8 @@ const shot = (name: string, hy: number): Shot => {
     case "kfull": return { pos: [0.6, 1.25, 4.8], look: [0, 1.5, 0], fov: 42 };
     case "orz": return { pos: [-2.55, 1.5, 2.3], look: [0, 0.4, 0.3], fov: 50 };
     case "high": return { pos: [1.2, 3.0, 3.4], look: [0, 0.85, 0], fov: 45 };
+    case "orz2": return { pos: [0.45, 1.05, 2.8], look: [0.1, 0.45, 0.3], fov: 46 };
+    case "sign": return { pos: [0.5, 1.5, 0.7], look: [0.42, 1.5, -1.17], fov: 22 };
     case "back": return { pos: [0.55, 1.6, 3.0], look: [0, 1.05, -1.5], fov: 42 };
     default: return { pos: [0.35, hy - 0.2, 3.0], look: [0, hy - 0.55, 0], fov: 42 };
   }
@@ -197,6 +199,19 @@ const Ring: React.FC<{ lf: number }> = ({ lf }) => {
     </div>
   </PhoneBox>;
 };
+// 家族に電話する
+const Fam: React.FC<{ lf: number }> = ({ lf }) => {
+  const a = spring({ frame: lf, fps: 30, config: { damping: 12 } });
+  return <div style={{ position: "absolute", top: 0, left: 0, width: W, transform: `translateY(${(1 - a) * 400}px)`, opacity: a }}>
+    <PhoneBox x={600} y={560} w={420} h={520}>
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,#1F7A4D,#0E3B26)", color: "#fff", textAlign: "center" }}>
+        <div style={{ marginTop: 50, fontSize: 36, opacity: 0.85 }}>{"発信中" + ".".repeat(Math.floor(lf / 8) % 4)}</div>
+        <div style={{ marginTop: 20, fontSize: 96 }}>家族</div>
+        <div style={{ position: "absolute", bottom: 50, left: 160, width: 100, height: 100, borderRadius: 50, background: "#E0463C" }} />
+      </div>
+    </PhoneBox>
+  </div>;
+};
 // 被害額のカウントアップ
 const BigNum: React.FC<{ lf: number }> = ({ lf }) => {
   const k = Math.min(1, lf / 22), v = Math.round(1005 * (1 - Math.pow(1 - k, 3)));
@@ -208,7 +223,7 @@ const BigNum: React.FC<{ lf: number }> = ({ lf }) => {
       <div style={{ fontSize: 44, color: "#ddd", ...stroke(8) }}>2025年・1年間</div>
     </div>
     <div style={{ position: "absolute", top: 860, width: W, display: "flex", justifyContent: "center", transform: `scale(${b}) rotate(-4deg)` }}>
-      <div style={{ background: "#FFD93B", color: "#111", fontFamily: "Black", fontSize: 76, padding: "10px 40px", borderRadius: 20, border: "6px solid #111" }}>前の年の 倍！</div>
+      <div style={{ background: "#FFD93B", color: "#111", fontFamily: "Black", fontSize: 76, padding: "10px 40px", borderRadius: 20, border: "6px solid #111" }}>特殊詐欺の 約4割！</div>
     </div>
     <div style={{ position: "absolute", top: 1840, width: W - 40, textAlign: "right", fontFamily: "Black", fontSize: 30, color: "#fff", opacity: 0.85 }}>出典：警察庁の統計（2025年）</div>
   </AbsoluteFill>;
@@ -315,6 +330,7 @@ const Scene: React.FC<{ s: any; f: number; i: number; ok: boolean }> = ({ s, f, 
       {evs(s, "bank").map((a) => <Bank key="bk" lf={lf} at={a} />)}
       {evs(s, "end").map((a) => <Ended key="en" lf={lf} at={a} />)}
       {s.dial ? <Dial lf={lf} /> : null}
+      {s.fam ? <Fam lf={lf} /> : null}
       {evs(s, "stamp").map((a) => <Stamp key="st" lf={lf} at={a} />)}
       {evs(s, "bills").map((a) => <Bills key="bl" lf={lf} at={a} />)}
       {evs(s, "sparkle").map((a) => <Sparkle key={a} lf={lf} at={a} />)}

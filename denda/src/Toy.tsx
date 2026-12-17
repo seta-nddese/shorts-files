@@ -152,7 +152,7 @@ export const Kei: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
   const SY = 1.3, SX = 0.25, HX = 0.11, HY = 0.84;
   const j = poseMix(pose, mix, t, SX, SY, HX, HY);
   const tex = useMemo(() => lcdTex(screen, mood), [screen, mood]);
-  const suit = "#2B3A5C", glove = "#FAFAFA";
+  const suit = "#F2B33D", glove = "#FAFAFA";  // 明るい黄色（紺のニセ警官と区別）
   const arm = (e: V3, h: V3, s: number) => (<>
     <Seg a={[s * SX, SY, 0]} b={e} rad={0.068} c={suit} /><Seg a={e} b={h} rad={0.062} c={suit} />
     <Ball p={h} rad={0.078} c={glove} rough={0.5} />
@@ -169,7 +169,7 @@ export const Kei: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
           {/* 胴（スーツ） */}
           <RB p={[0, 1.08, 0]} s={[0.5, 0.56, 0.28]} rad={0.11} c={suit} />
           <mesh position={[0, 1.2, 0.141]} castShadow><circleGeometry args={[0.09, 3, -Math.PI / 2]} /><M c="#FFFFFF" /></mesh>
-          <RB p={[0, 1.13, 0.15]} s={[0.07, 0.2, 0.03]} rad={0.012} c="#F08A3C" />
+          <RB p={[0, 1.13, 0.15]} s={[0.07, 0.2, 0.03]} rad={0.012} c="#1B2B5A" />
           {arm(j.eL, j.hL, -1)}{arm(j.eR, j.hR, 1)}
           {pose === "thumbs" ? <Seg a={[j.hR[0], j.hR[1] + 0.04, j.hR[2]]} b={[j.hR[0], j.hR[1] + 0.13, j.hR[2]]} rad={0.03} c={glove} /> : null}
           {pose === "phone" ? <RB p={[j.hR[0] - 0.02, j.hR[1] + 0.04, j.hR[2] + 0.02]} s={[0.04, 0.16, 0.08]} rad={0.012} c="#222" /> : null}

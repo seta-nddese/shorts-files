@@ -1,5 +1,5 @@
 # 電田計ショート②「警察から電話がきても言うとおりにするな」（ニセ警察詐欺）  python3 nk1.py
-# 事実：ニセ警察詐欺 2025年 1万1014件・被害1005億円、前年の倍（警察庁統計／nippon.com）。
+# 事実：ニセ警察詐欺 2025年 1万1014件・被害1005億円（警察庁 確定値）。特殊詐欺の認知件数の39.6%。2025年から集計開始なので前年比は無い。
 #       本物の警察はSNSやビデオ通話で逮捕状を見せない・お金を要求しない。切って110番、相談は#9110（埼玉県警・愛知県警・警察庁）。
 import hashlib, json, os, wave, urllib.request, urllib.parse
 import numpy as np
@@ -11,7 +11,9 @@ NARR = dict(id=13, speed=1.08, inton=1.0, sbv2=True)  # ナレーションは St
 # ナレーションの感情とアクセント（[ ]が高い音）。キーは台本の文（/ をぬいたもの）
 SB = {
  "警察から電話がきても、お金を守りたければ、絶対に言うとおりにするな。": ("Neutral", 1, None, None),  # 田中の型。length0.88のテイクCをキャッシュに入れてある
- "ニセ警察の詐欺。去年の被害は、1000億円以上。しかも、急に増えている。": ("Neutral", 1, None, (0.6, 8)),
+ "ニセ警察の詐欺。去年の被害は、1000億円以上。": ("Neutral", 1, None, (0.6, 8)),
+ "でも、警察。ビデオ通話。お金。この3つがそろったら、詐欺だ。": ("Neutral", 1, None, (0.6, 8)),
+ "だれにも言うな、と言われたら、まず家族に話す。": ("Neutral", 1, None, (0.6, 8)),
  "男は、だれにも相談できなくなった。": ("Sad", 2, "オ[ト][コ]ワ,[ダ]レニモソ[オ][ダ][ン][デ][キ][ナ]クナッタ.", (0.6, 8)),
  "男は、言われるまま送金した。": ("Fear", 2, "オ[ト][コ]ワ,イ[ワ][レ][ル][マ]マソ[オ][キ][ン][シ][タ].", (0.7, 8)),
  "300万円が、ぜんぶ消えた。": ("Sad", 3, None, (0.6, 8)),
@@ -42,70 +44,73 @@ ROBO = "aeval='val(0)*(0.8+0.2*sin(2*PI*55*t))':c=same,aecho=0.8:0.85:7|13:0.4|0
 # who: man / kei / cop,  set: room / office,  cams: カメラの順
 FAIL = "❌ 言われたとおりにする"
 S = [
-    dict(who="man", set="room", pose="stand", face="normal", cams=["med"], z=0, ring=True, title=("警察から電話がきても", "絶対に言うとおりにするな"),
-         acts=[(0, "stand", "normal"), (0.55, "stand", "shock")], ev=[(0.55, "hit")],
-         sfx=[(0, "phone-ring-modern", -6), (0.55, "impact-heavy-hard", -6)],
+    # 0秒目：いちばん派手な場面（逮捕状を見せられて土下座）＋タイトルを読む
+    dict(who="man", set="room", pose="dogeza", face="shock", cams=["orz", "orz2"], z=0, title=("警察から電話がきても", "絶対に言うとおりにするな"),
+         acts=[(0, "dogeza", "shock")], ev=[(0, "hit")],
+         sfx=[(0, "impact-heavy-hard", -6), (0.5, "phone-ring-modern", -12)],
          say=[("警察から/電話がきても、/お金を/守りたければ、/絶対に/言うとおりにするな。", NARR)]),
-    dict(who="man", set="room", pose="stand", face="shock", cams=["close"], z=0, num=True, sweat=True,
+    dict(who="man", set="room", pose="stand", face="shock", cams=["close", "med"], z=0, num=True, sweat=True,
          sfx=[(0, "data-countup-medium", -6), (26, "impact-medium-hard", -4)],
-         say=[("ニセ警察の/詐欺。/去年の被害は、/1000億円以上。/しかも、/急に/増えている。", NARR)]),
-    dict(who="cop", set="office", pose="stand", cams=["med", "close"], z=0, call=True, label=FAIL, nobgm=False,
+         say=[("ニセ警察の/詐欺。/去年の被害は、/1000億円以上。", NARR)]),
+    dict(who="cop", set="office", pose="stand", cams=["med", "sign", "close"], z=0, call=True, label=FAIL,
          sfx=[(0, "notification-message-in-clear", -8)],
          say=[("あなたの/口座が、/犯罪に/使われています。", COPV, "アナ'タノ/コ'オザガ、ハ'ンザイニ/ツカワレテ'イマス")]),
     dict(who="man", set="room", pose="vcall", cams=["close"], z=0, label=FAIL,
          acts=[(0, "vcall", "normal"), (3, "vcall", "shock")], ev=[(3, "hit")], sfx=[(3, "impact-medium-hard", -5)],
          say=[("えっ、/ぼくの/口座が！？", MAN, "エ'ッ、ボ'クノ/コ'オザガ？")]),
-    dict(who="cop", set="office", pose="present", cams=["low"], z=0, call=True, label=FAIL,
+    dict(who="cop", set="office", pose="present", cams=["med", "low"], z=0, call=True, label=FAIL,
          acts=[(0, "stand"), (5, "present")], ev=[(8, "hit"), (9, "sparkle")],
          sfx=[(4, "whoosh-medium-hard", -5), (8, "cinematic-metal-big", -6), (10, "shimmer-medium-bright", -6)],
          say=[("これが、/逮捕状だ。", COPV, "コレ'ガ、タイホジョ'オダ")]),
     dict(who="man", set="room", pose="dogeza", cams=["orz"], z=0, label=FAIL,
          acts=[(0, "vcall", "shock"), (3, "dogeza", "shock")], ev=[(4, "hit")], sfx=[(4, "impact-heavy-soft", -3)],
          say=[("ははーっ！", MAN, "ハハ'ア")]),
-    dict(who="cop", set="office", pose="stand", cams=["close"], z=0, call=True, label=FAIL, nobgm=True,
+    dict(who="cop", set="office", pose="stand", cams=["med", "close"], z=0, call=True, label=FAIL, nobgm=True,
          sfx=[(0, "bass-rumble-short", -8)],
          say=[("捜査の/秘密だ。/だれにも/言うな。", COPV, "ソ'オサノ/ヒミツダ'、ダ'レニモ/イウ'ナ")]),
-    dict(who="man", set="room", pose="vcall", face="tired", cams=["high"], z=0, label=FAIL, nobgm=True,
+    dict(who="man", set="room", pose="vcall", face="tired", cams=["high", "close"], z=0, label=FAIL, nobgm=True,
          say=[("男は、/だれにも/相談/できなくなった。", NARR)]),
-    dict(who="cop", set="office", pose="stand", cams=["med"], z=0, call=True, label=FAIL, nobgm=True,
+    dict(who="cop", set="office", pose="stand", cams=["med", "close"], z=0, call=True, label=FAIL, nobgm=True,
          say=[("調べる/ために、/お金を/移して/ください。", COPV, "シラベ'ル/タメ'ニ、オカネオ'/ウツ'シテ/クダサ'イ")]),
-    dict(who="man", set="room", pose="vcall", face="tired", cams=["med"], z=0, label=FAIL, nobgm=True, ev=[(0.3, "bank")],
+    dict(who="man", set="room", pose="vcall", face="tired", cams=["med", "close"], z=0, label=FAIL, nobgm=True, ev=[(0.3, "bank")],
          sfx=[(0.3, "click-button-firm", -4), (0.32, "data-decrease-medium", -4), (0.9, "impact-medium-firm", -4)],
          say=[("男は、/言われるまま/送金した。", NARR)]),
-    dict(who="man", set="room", pose="kneel", face="sad", cams=["orz"], z=0, label=FAIL, fx="xmark", col="r", gray=True, roll=0.12, nobgm=True,
+    dict(who="man", set="room", pose="kneel", face="sad", cams=["orz", "high"], z=0, label=FAIL, fx="xmark", col="r", gray=True, roll=0.12, nobgm=True,
          acts=[(0, "vcall", "sad"), (5, "kneel", "sad")], sfx=[(5, "bass-sub-drop-medium", -3), (8, "notification-failure-fall", -6)],
          say=[("300万円が、/ぜんぶ/消えた。", NARR), ("うそだろ…", MANS, "ウ'ソダロ")]),
+    # ここから電田計：一度だまされかけてから、手順を見せる
     dict(who="kei", set="room", pose="stand", cams=["kfull", "close"], z=0, ring=True, glint=22, lines=True, title=("警察から電話がきても", "電田計はいつも計算どおり"),
          ev=[(4, "hit")], sfx=[(0, "phone-ring-modern", -8), (4, "cinematic-slam-big", -6), (22, "shimmer-short-bright", -5)],
          say=[("警察から/電話がきても、/電田計は", NARR), ("いつも、/計算どおり。", KEI, "イ'ツモ、ケエサンド'オリ")]),
-    dict(who="cop", set="office", pose="present", cams=["med"], z=0, call=True,
+    dict(who="cop", set="office", pose="present", cams=["low"], z=0, call=True,
          acts=[(0, "stand"), (4, "present")], ev=[(6, "sparkle")], sfx=[(3, "whoosh-medium-medium", -6), (6, "shimmer-medium-bright", -8)],
          say=[("これが、/逮捕状だ。", COPV, "コレ'ガ、タイホジョ'オダ")]),
-    dict(who="kei", set="room", pose="vcall", cams=["close", "med"], z=0, label="✅ 警察はビデオ通話で逮捕状を見せない",
-         screens=[(0, "…"), (8, "ERROR"), (0.5, "=サギ")], ev=[(8, "hit")],
-         sfx=[(8, "digital-denied", -4), (0.5, "data-number-land", -5)],
+    dict(who="kei", set="room", pose="vcall", cams=["med", "full"], z=0, pad=0.9, screen="…",
+         acts=[(0, "vcall"), (8, "kneel")], sfx=[(8, "whoosh-medium-medium", -6)],
+         say=[("た、/逮捕…！？", KEI, "タ'、タイホ'？")]),
+    dict(who="kei", set="room", pose="stand", cams=["close", "med", "close"], z=0, label="✅ 警察＋ビデオ通話＋お金＝サギ",
+         acts=[(0, "kneel"), (4, "stand")], ev=[(4, "hit")],
+         screens=[(0, "ERROR"), (0.22, "警察"), (0.42, "+ビデオ"), (0.62, "+お金"), (0.8, "=サギ")],
+         sfx=[(0, "digital-denied", -4), (4, "impact-medium-hard", -6), (0.8, "data-number-land", -4)],
+         say=[("でも、/警察。/ビデオ通話。/お金。/この3つが/そろったら、/詐欺だ。", NARR)]),
+    dict(who="kei", set="room", pose="vcall", cams=["close", "low", "med"], z=0, label="✅ 本物の警察は逮捕状を見せない", screen="=サギ",
          say=[("本物の/警察は、/ビデオ通話で/逮捕状を/見せない。/お金を/振り込めとも、/言わない。", NARR)]),
-    dict(who="kei", set="room", pose="hang", cams=["med"], z=0, label="✅ いったん切る", screen="=サギ",
+    dict(who="kei", set="room", pose="hang", cams=["close", "med"], z=0, label="✅① いったん切る", screen="=サギ",
          acts=[(0, "vcall"), (5, "hang")], ev=[(8, "end")], sfx=[(7, "click-button-firm", -2), (8, "notification-message-out-clear", -6)],
          say=[("だから、/いったん/切る。", NARR)]),
     dict(who="cop", set="office", pose="stand", face="shock", cams=["close"], z=0, sweat=True,
          acts=[(0, "stand", "shock")], sfx=[(0, "notification-failure-pluck", -6)],
          say=[("えっ、/ちょっと…", COPV, "エ'ッ、チョ'ット")]),
-    dict(who="kei", set="room", pose="vcall", cams=["close"], z=0, dial=True, label="✅ 自分で110番（相談は#9110）", screen="110",
+    dict(who="kei", set="room", pose="vcall", cams=["close", "med", "close"], z=0, dial=True, label="✅② 自分で110番（相談は#9110）", screen="110",
          sfx=[(6, "phone-keypad", -6), (11, "phone-keypad", -6), (16, "phone-keypad", -6)],
          say=[("そして、/自分で/110番に/かける。/画面に/警察の/番号が/出ても、/信じない。", NARR)]),
-    dict(who="split", set="room", cams=["med"], z=0, split=True, splitPose={"man": "kneel", "kei": "hang"}, splitScreen="=サギ",
-         sfx=[(1, "notification-error-clear", -6), (11, "notification-success-chime", -5)],
-         say=[("言うとおりに/するより、/まず/切る。", NARR)]),
-    dict(who="kei", set="room", pose="point", screen="?", cams=["close"], z=0,
-         sfx=[(2, "pop-medium-in", -8)],
-         say=[("あなたなら、/気づけた？", NARR)]),
-    dict(who="kei", set="room", pose="thumbs", screen="", mood="happy", cams=["close"], z=0, glint=8,
-         acts=[(0, "stand"), (5, "thumbs")], ev=[(8, "sparkle")], sfx=[(5, "swish-medium", -8), (8, "shimmer-medium-sparkle", -5)],
+    dict(who="kei", set="room", pose="phone", cams=["med", "close"], z=0, fam=True, label="✅③ 家族に話す", screen="家族",
+         sfx=[(0, "notification-message-out-clear", -8)],
+         say=[("だれにも/言うな、と/言われたら、/まず/家族に/話す。", NARR)]),
+    dict(who="kei", set="room", pose="thumbs", screen="", mood="happy", cams=["close", "kfull"], z=0, glint=8, sub_card=True, pad=1.0,
+         acts=[(0, "stand"), (5, "thumbs")], ev=[(8, "sparkle"), (0.8, "press")],
+         sfx=[(5, "swish-medium", -8), (8, "shimmer-medium-sparkle", -5), (0.8, "click-button-firm", -1), (0.82, "notification-success-ding-ding", -8)],
          say=[("電田計は", NARR), ("いつも、/計算どおり。", KEI, "イ'ツモ、ケエサンド'オリ")]),
-    dict(who="kei", set="room", pose="thumbs", mood="happy", cams=["close"], z=0, sub_card=True, ev=[(0.62, "press")],
-         sfx=[(10, "pop-medium-in", -6), (0.62, "click-button-firm", -1), (0.64, "notification-success-ding-ding", -8)],
-         say=[("お金の/ピンチの/正解、/もっと/知りたい人は、/チャンネル登録。", NARR)]),
 ]
 
 READ = {"電田計": "デンダケイ"}
@@ -139,7 +144,7 @@ for i, s in enumerate(S):
         for pp, ww in zip(parts, w):
             chunks.append([round((t + acc / tot * d) * FPS), pp.strip("、。"), v.get("col") or ("y" if v is KEI else s.get("col", "w"))]); acc += ww
         voices.append((t, x)); t += d + 0.08
-    t += 0.12
+    t += 0.12 + s.get("pad", 0)
     df = round(t * FPS) - round(st * FPS)
     fr = lambda w: w if isinstance(w, int) else round(w * df)
     for w, sid, g in s.get("sfx", []): sfxs.append((st + fr(w) / FPS, sid, g))
