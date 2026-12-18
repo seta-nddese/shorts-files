@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { delayRender, continueRender, staticFile } from "remotion";
 
@@ -227,7 +228,7 @@ export const Man: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
   const ep = 1 + eyePop;
   const arm = (e: V3, h: V3, s: number) => (<>
     <Seg a={[s * SX, SY, 0]} b={e} rad={0.058} c={L.top} /><Seg a={e} b={h} rad={0.052} c={L.top} />
-    <Ball p={h} rad={0.055} c={L.skin} />
+    <Ball p={h} rad={0.06} s={[1, 1.1, 0.85]} c={L.skin} />
   </>);
   const eyeW = face === "shock" ? 0.036 : 0.03, pup = face === "shock" ? 0.012 : 0.017;
   const lidY = face === "tired" ? 0.012 : 0;
@@ -239,7 +240,9 @@ export const Man: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
       <RB p={[j.fR[0], j.fR[1] - 0.05, j.fR[2] + 0.05]} s={[0.13, 0.09, 0.26]} rad={0.04} c={L.shoe ?? "#333"} />
       <group position={[0, HY, 0]} rotation={[j.tilt, 0, 0]}>
         <group position={[0, -HY, 0]}>
-          <RB p={[0, 1.12, 0]} s={[0.42, 0.56, 0.25]} rad={0.1} c={L.top} />
+          <RB p={[0, 1.12, 0]} s={[0.42, 0.56, 0.27]} rad={0.13} c={L.top} />
+          {[-1, 1].map((k) => <Ball key={"sh" + k} p={[k * 0.19, 1.33, 0]} rad={0.075} s={[1, 0.8, 1]} c={L.top} />)}
+          <mesh position={[0, 1.39, 0.01]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[0.075, 0.028, 10, 24]} /><M c={L.top} /></mesh>
           <RB p={[0, 1.12, 0.122]} s={[0.03, 0.5, 0.01]} rad={0.004} c="#8A6E3E" />
           {arm(j.eL, j.hL, -1)}{arm(j.eR, j.hR, 1)}
           {pose === "phone" ? <RB p={[j.hR[0] - 0.03, j.hR[1] + 0.03, j.hR[2] + 0.03]} s={[0.04, 0.15, 0.08]} rad={0.012} c="#222" e="#6FB8FF" ei={0.2} /> : null}
@@ -253,7 +256,9 @@ export const Man: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
           {cop ? <><RB p={[0, 1.33, 0.13]} s={[0.07, 0.07, 0.02]} rad={0.01} c="#E8C35A" /><RB p={[0, 0.88, 0]} s={[0.44, 0.06, 0.27]} rad={0.02} c="#1A1A1A" /></> : null}
           <Seg a={[0, 1.38, 0]} b={[0, 1.46, 0]} rad={0.055} c={L.skin} />
           <group position={[0, 1.46, 0]} rotation={[j.head, j.headY, 0]}>
-            <Ball p={[0, 0.15, 0]} rad={0.15} s={[1, 1.12, 1]} c={L.skin} rough={0.7} />
+            <Ball p={[0, 0.15, 0]} rad={0.15} s={[1, 1.12, 1]} c={L.skin} rough={0.6} />
+            <Ball p={[0, 0.06, 0.035]} rad={0.11} s={[1, 0.8, 1]} c={L.skin} rough={0.6} />
+            {[-1, 1].map((k) => <Ball key={"ck" + k} p={[k * 0.085, 0.09, 0.105]} rad={0.028} s={[1, 0.7, 0.5]} c="#F0A79A" rough={0.8} />)}
             <Ball p={[-0.15, 0.14, 0]} rad={0.035} c={L.skin} /><Ball p={[0.15, 0.14, 0]} rad={0.035} c={L.skin} />
             <Ball p={[0, 0.2, -0.018]} rad={0.154} s={[1.0, 0.82, 1.0]} c={L.hair} rough={0.85} />
             <Ball p={[0.03, 0.27, 0.075]} rad={0.1} s={[1.25, 0.38, 0.8]} c={L.hair} rough={0.85} />
@@ -262,6 +267,7 @@ export const Man: React.FC<{ p?: V3; ry?: number; pose?: PoseName; mix?: PoseMix
               <group key={s} position={[s * 0.055, 0.15, 0.135]} scale={[ep, ep * bl, ep]}>
                 <Ball rad={eyeW} s={[1, 1.15, 0.5]} c="#FFFFFF" rough={0.3} />
                 <Ball p={[0, -lidY, 0.016]} rad={pup} c="#1A1410" rough={0.2} />
+                <Ball p={[0.006, 0.008 - lidY, 0.03]} rad={pup * 0.32} c="#FFFFFF" e="#FFFFFF" ei={0.6} />
                 <RB p={[0, face === "shock" ? 0.075 : 0.058, 0.01]} r={[0, 0, face === "sad" ? -s * 0.35 : face === "shock" ? s * 0.15 : -s * 0.08]} s={[0.065, 0.016, 0.02]} rad={0.007} c={L.hair} />
                 {face === "tired" ? <RB p={[0, 0.02, 0.018]} s={[0.07, 0.022, 0.01]} rad={0.006} c={L.skin} /> : null}
               </group>
@@ -464,27 +470,71 @@ export const Cam: React.FC<{ pos: V3; look: V3; fov?: number; roll?: number }> =
 };
 
 // ---------- 雪の夜道と車（電田計③） ----------
+const SnowLook: React.FC = () => {
+  const { gl, scene } = useThree();
+  useMemo(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15;
+    const pm = new THREE.PMREMGenerator(gl);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    (scene as any).environmentIntensity = 0.35;
+  }, [gl, scene]);
+  return null;
+};
+let haloTexC: THREE.Texture | null = null;
+const haloTex = () => {
+  if (haloTexC) return haloTexC;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d")!;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); haloTexC = new THREE.CanvasTexture(cv); return haloTexC;
+};
+// 光のにじみ（街灯・ライトのまわり）
+export const Halo: React.FC<{ p: V3; s: number; c: string; o?: number }> = ({ p, s, c, o = 0.8 }) => (
+  <sprite position={p} scale={[s, s, 1]}><spriteMaterial map={haloTex()} color={c} transparent opacity={o} blending={THREE.AdditiveBlending} depthWrite={false} /></sprite>
+);
 export const SnowLight: React.FC = () => (<>
+  <SnowLook />
   <hemisphereLight args={["#AFC3EE", "#E9EEF6", 1.0]} />
   <directionalLight position={[3, 7, 4]} intensity={1.3} color="#DCE6FF" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} shadow-bias={-0.0004} shadow-normalBias={0.02} />
   <ambientLight intensity={0.22} />
   <fog attach="fog" args={["#3B4868", 7, 30]} />
   <color attach="background" args={["#2B3655"]} />
 </>);
-const Flakes: React.FC<{ t: number; c: V3; n?: number }> = ({ t, c, n = 260 }) => {
+const Flakes: React.FC<{ t: number; c: V3; n?: number; sz?: number; seed?: number }> = ({ t, c, n = 260, sz = 0.045, seed = 0 }) => {
   const geo = useMemo(() => new THREE.BufferGeometry(), []);
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const r = (k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const r = (k: number) => { const x = Math.sin((i + seed * 1000) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     pos[i * 3] = c[0] + (r(1) - 0.5) * 9 + Math.sin(t * 0.9 + i) * 0.15;
     pos[i * 3 + 1] = 4.2 - ((r(2) * 4.2 + t * (0.55 + r(3) * 0.4)) % 4.2);
     pos[i * 3 + 2] = c[2] + (r(4) - 0.5) * 9 + t * 0.25 % 1;
   }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  return <points geometry={geo}><pointsMaterial color="#FFFFFF" size={0.045} sizeAttenuation transparent opacity={0.9} depthWrite={false} /></points>;
+  return <points geometry={geo}><pointsMaterial color="#FFFFFF" size={sz} sizeAttenuation transparent opacity={0.9} depthWrite={false} /></points>;
+};
+// ガスの通り道：マフラー → 車の下 → 車内（赤い線と矢じり）
+const GasPath: React.FC<{ t: number }> = ({ t }) => {
+  const geo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.5, 0.28, -2.15), new THREE.Vector3(-0.45, 0.16, -1.6), new THREE.Vector3(-0.2, 0.16, -0.6), new THREE.Vector3(0.05, 0.4, 0.05), new THREE.Vector3(0.15, 0.95, 0.25)]), 60, 0.025, 8), []);
+  const k = 0.75 + 0.25 * Math.sin(t * 6);
+  return <group>
+    <mesh geometry={geo} renderOrder={11}><meshBasicMaterial color="#FF3B30" transparent opacity={0.85 * k} depthTest={false} /></mesh>
+    <mesh position={[0.15, 1.0, 0.27]} rotation={[0.35, 0, 0]} renderOrder={11}><coneGeometry args={[0.07, 0.16, 16]} /><meshBasicMaterial color="#FF3B30" depthTest={false} transparent opacity={0.9 * k} /></mesh>
+  </group>;
+};
+let snowGroundC: THREE.BufferGeometry | null = null;
+const snowGround = () => {
+  if (snowGroundC) return snowGroundC;
+  const g = new THREE.PlaneGeometry(60, 60, 160, 160); const a = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), y = a.getY(i), d = Math.abs(x);
+    const road = Math.min(1, Math.max(0, (d - 1.6) / 1.5)); // 道の上は平ら、道の外ほどでこぼこ
+    const h = (Math.sin(x * 1.3 + y * 0.7) * 0.5 + Math.sin(x * 0.45 - y * 1.1) * 0.6 + Math.sin(x * 2.9 + y * 2.3) * 0.15) * 0.09 * road;
+    const track = d < 1.2 ? -0.025 * Math.exp(-Math.pow((d - 0.6) / 0.12, 2)) : 0; // タイヤのあと
+    a.setZ(i, h + track);
+  }
+  g.computeVertexNormals(); snowGroundC = g; return g;
 };
 // p：運転席の人の位置。snow：雪の高さ 0〜1。gas：車内の排気ガス 0〜1。engine：エンジンON。clear：マフラーのまわりを除雪ずみ。win：窓のすきま 0〜1。mark：マフラーに赤い輪
-export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; engine?: boolean; clear?: boolean; win?: number; mark?: boolean; tall?: boolean }> = ({ p, t, snow = 0.3, gas = 0, engine = false, clear = false, win = 0, mark = false, tall = false }) => {
+export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; engine?: boolean; clear?: boolean; win?: number; mark?: boolean; tall?: boolean; cut?: boolean }> = ({ p, t, snow = 0.3, gas = 0, engine = false, clear = false, win = 0, mark = false, tall = false, cut = false }) => {
   const cx = p[0] - 0.4, cz = p[2] - 0.6;
   const R = tall ? 0.24 : 0; // 電田計は頭が大きいので屋根を上げる
   const h = 0.18 + 0.62 * snow, rearH = clear ? 0.1 : h;
@@ -502,13 +552,14 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
   }) : null;
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]} receiveShadow><planeGeometry args={[60, 60]} /><M c="#E9EEF5" r={0.95} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]} receiveShadow geometry={snowGround()}><M c="#E9EEF5" r={0.9} /></mesh>
       {[-0.6, 0.6].map((x) => <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[cx + x, 0.004, cz + 6]} receiveShadow><planeGeometry args={[0.3, 16]} /><M c="#C7CFDB" r={0.95} /></mesh>)}
       {/* 雪の土手と、遠くの電柱・木 */}
       {[-3.2, 3.2].map((x) => <RB key={x} p={[cx + x, 0.35, cz]} s={[1.4, 0.7 + 0.5 * snow, 40]} rad={0.3} c="#F4F7FB" rough={0.95} />)}
       {[-12, -4, 4, 12].map((z, i) => <group key={z} position={[cx + (i % 2 ? 3.6 : -3.6), 0, cz + z]}>
         <RB p={[0, 2.2, 0]} s={[0.16, 4.4, 0.16]} c="#6B5B4E" rad={0.03} />
         <mesh position={[0, 4.0, 0]}><sphereGeometry args={[0.18, 12, 8]} /><meshStandardMaterial color="#FFE9B0" emissive="#FFD27A" emissiveIntensity={1.4} /></mesh>
+        <Halo p={[0, 4.0, 0]} s={2.4} c="#FFC97A" o={0.55} />
       </group>)}
       {[-4, 4].map((z, i) => <pointLight key={"sl" + z} position={[cx + (i % 2 ? 3.6 : -3.6), 3.8, cz + z]} color="#FFD49A" intensity={6} distance={11} decay={1.6} />)}
       {[[-14, -26], [-5, -30], [6, -28], [16, -24], [-20, 10], [20, 6]].map(([x, z], i) => <mesh key={"mt" + i} position={[cx + x, 0, cz + z]}><coneGeometry args={[5 + (i % 3) * 1.5, 6 + (i % 2) * 3, 5]} /><meshStandardMaterial color="#5E6B8C" roughness={1} /></mesh>)}
@@ -525,8 +576,8 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
       </group>)}
       {/* 車 */}
       <group position={[cx, 0, cz]}>
-        <RB p={[0, 0.62, 0]} s={[1.7, 0.62, 3.9]} rad={0.16} c="#C8323A" rough={0.35} />
-        <RB p={[0, 1.53 + R, -0.35]} s={[1.56, 0.12, 2.06]} rad={0.06} c="#B12C33" rough={0.3} />
+        <RB p={[0, 0.62, 0]} s={[1.7, 0.62, 3.9]} rad={0.16} c="#C8323A" rough={0.22} />
+        {cut ? null : <RB p={[0, 1.53 + R, -0.35]} s={[1.56, 0.12, 2.06]} rad={0.06} c="#B12C33" rough={0.3} />}
         {[[-0.72, 0.62], [0.72, 0.62], [-0.72, -1.32], [0.72, -1.32]].map(([x, z], i) => <RB key={i} p={[x, 1.22 + R / 2, z]} s={[0.11, 0.62 + R, 0.11]} rad={0.03} c="#B12C33" />)}
         {glass([0, 1.2 + R / 2, 0.64], [1.42, 0.56 + R, 0.02])}
         {glass([0, 1.2 + R / 2, -1.34], [1.42, 0.56 + R, 0.02])}
@@ -551,8 +602,15 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
         <RB p={[-0.4, 0.98, 0.18]} s={[0.52, 0.72, 0.14]} r={[-0.12, 0, 0]} rad={0.06} c="#3A3D44" />
         <mesh position={[0.4, 0.98, 1.22]} rotation={[-1.25, 0, 0]}><torusGeometry args={[0.14, 0.022, 8, 24]} /><M c="#222" /></mesh>
         <RB p={[0, 0.97, 1.2]} s={[1.5, 0.12, 0.4]} rad={0.04} c="#2E3036" />
+        <RB p={[0.4, 1.06, 1.32]} s={[0.42, 0.1, 0.14]} r={[-0.3, 0, 0]} rad={0.03} c="#1E2026" />
+        {[-0.09, 0.09].map((x) => <mesh key={"g" + x} position={[0.4 + x, 1.07, 1.255]} rotation={[-0.3, 0, 0]}><circleGeometry args={[0.04, 24]} /><meshBasicMaterial color={engine ? "#7FD3FF" : "#2A3A48"} /></mesh>)}
+        <RB p={[0, 1.08, 1.3]} s={[0.24, 0.13, 0.03]} r={[-0.25, 0, 0]} rad={0.015} c="#111" e={engine ? "#3A6FA8" : "#0A0A0A"} ei={engine ? 0.8 : 0} />
+        <RB p={[-0.04, 0.88, 1.0]} s={[0.22, 0.2, 0.5]} rad={0.04} c="#2A2C32" />
+        <mesh position={[0.15, 1.04, 1.235]} rotation={[-0.25, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 0.02, 20]} /><meshStandardMaterial color={engine ? "#FF5A4A" : "#5A2A2A"} emissive={engine ? "#FF3A2A" : "#000"} emissiveIntensity={engine ? 1.2 : 0} /></mesh>
         {[[-0.86, 1.25], [0.86, 1.25], [-0.86, -1.25], [0.86, -1.25]].map(([x, z], i) => <mesh key={i} position={[x, 0.33, z]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.33, 0.33, 0.24, 20]} /><M c="#1C1C1E" /></mesh>)}
         {[-0.55, 0.55].map((x) => <RB key={x} p={[x, 0.75, 1.95]} s={[0.32, 0.14, 0.04]} rad={0.03} c="#FFF6D8" e="#FFF1C0" ei={engine ? 1.5 : 0.2} />)}
+        {engine ? [-0.55, 0.55].map((x) => <Halo key={"hh" + x} p={[x, 0.75, 2.02]} s={0.9} c="#FFF1C0" o={0.7} />) : null}
+        {engine ? [-0.62, 0.62].map((x) => <Halo key={"th" + x} p={[x, 0.78, -2.02]} s={0.6} c="#FF3A3A" o={0.6} />) : null}
         {engine ? <><pointLight position={[0, 0.8, 2.6]} color="#FFF1C0" intensity={2.2} distance={6} decay={2} /><pointLight position={[0, 0.8, -2.5]} color="#FF3A3A" intensity={1.0} distance={3} decay={2} /></> : null}
         {[-0.62, 0.62].map((x) => <RB key={x} p={[x, 0.78, -1.95]} s={[0.26, 0.14, 0.04]} rad={0.03} c="#C21E1E" e="#FF2A2A" ei={engine ? 1.2 : 0.2} />)}
         {/* 車らしさ：バンパー・グリル・ミラー・ドアの線・タイヤハウス・ナンバー・窓の下のふち */}
@@ -567,11 +625,12 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
           <mesh position={[x * 1.0, 0.36, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.39, 0.39, 0.06, 24, 1, true, 0, Math.PI]} /><M c="#141416" /></mesh>
           <mesh position={[x * 1.04, 0.33, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.16, 0.16, 0.2, 16]} /><M c="#9AA0A8" m={0.7} r={0.3} /></mesh>
         </group>)}
+        {blocked && engine && gas > 0.3 ? <GasPath t={t} /> : null}
         {/* マフラー */}
         <mesh position={[-0.5, 0.28, -1.98]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.055, 0.055, 0.3, 16]} /><M c="#5C5F66" m={0.6} r={0.4} /></mesh>
         {mark ? <mesh renderOrder={10} position={[-0.5, 0.28, -2.16]}><torusGeometry args={[0.2 + 0.02 * Math.sin(t * 8), 0.03, 8, 32]} /><meshBasicMaterial color="#FF3B30" depthTest={false} transparent /></mesh> : null}
         {/* 車の上と横の雪 */}
-        <RB p={[0, 1.6 + R, -0.35]} s={[1.4, 0.06 + 0.16 * snow, 1.9]} rad={0.05} c="#F7F9FC" rough={0.95} />
+        {cut ? null : <RB p={[0, 1.6 + R, -0.35]} s={[1.4, 0.06 + 0.16 * snow, 1.9]} rad={0.05} c="#F7F9FC" rough={0.95} />}
         <RB p={[0, 0.96, 1.5]} s={[1.5, 0.04 + 0.1 * snow, 0.8]} rad={0.04} c="#F7F9FC" rough={0.95} />
         {[-1.2, 1.2].map((x) => <RB key={x} p={[x, h / 2, 0]} s={[0.7, h, 4.4]} rad={0.2} c="#F4F7FB" rough={0.95} />)}
         <RB p={[0, rearH / 2, -2.45]} s={[2.4, rearH, 0.9]} rad={0.2} c="#F4F7FB" rough={0.95} />
@@ -583,6 +642,7 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
       {gas > 0.2 ? [0, 1, 2, 3].map((i) => <mesh key={"h" + i} position={[cx + 0.1 * Math.sin(t * 0.5 + i), 0.85 + i * 0.17 + R * 0.4, cz - 0.3 + 0.1 * Math.cos(t * 0.4 + i)]} scale={[0.66, 0.07, 0.9]}>
         <sphereGeometry args={[1, 20, 10]} /><meshBasicMaterial color="#7D6E93" transparent opacity={0.32 * Math.min(1, (gas - 0.2) * 2)} depthWrite={false} /></mesh>) : null}
       <Flakes t={t} c={[cx, 0, cz]} />
+      <Flakes t={t} c={[cx, 0, cz]} n={140} sz={0.085} seed={1} />
     </group>
   );
 };

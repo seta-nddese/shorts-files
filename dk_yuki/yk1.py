@@ -51,10 +51,11 @@ MANS = dict(sbv2=True)
 ROBO = "aeval='val(0)*(0.8+0.2*sin(2*PI*55*t))':c=same,aecho=0.8:0.85:7|13:0.4|0.25,highpass=f=150"
 
 FAIL = "❌ エンジンをかけたまま待つ"
+RED = {"眠るな", "16分で", "危ないレベルに", "入ってくる", "覚まさなかった", "防げない", "119番に"}  # 危ない言葉は赤い字幕
 SN = dict(set="snow")
 S = [
     # 0秒目：雪にうもれた車の中で、排気ガスがたまっている
-    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside", "muffler"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
+    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside", "close"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
          ev=[(0, "hit")], sfx=[(0, "impact-heavy-hard", -6), (0.4, "bass-rumble-long", -10)],
          say=[("雪で車が/動けなくても、/生き残りたいなら、/エンジンを/かけたまま/眠るな。", NARR)]),
     dict(SN, who="man", pose="sitsleep", face="tired", cams=["muffler", "rear", "gasside"], z=0, snow=0.9, gas=0.8, engine=True, mark=True,
@@ -188,7 +189,7 @@ for i, s in enumerate(S):
         CT = chunk_times(parts, x) if v.get("sbv2") else None
         for ci, (pp, ww) in enumerate(zip(parts, w)):
             ct = CT[ci] if CT else acc / tot * d
-            chunks.append([round((t + ct) * FPS), pp.strip("、。"), v.get("col") or ("y" if v.get("kei") else s.get("col", "w"))]); acc += ww
+            chunks.append([round((t + ct) * FPS), pp.strip("、。"), "r" if pp.strip("、。？") in RED else (v.get("col") or ("y" if v.get("kei") else s.get("col", "w")))]); acc += ww
         voices.append((t, x)); t += d + 0.08
     t += 0.12 + s.get("pad", 0)
     df = round(t * FPS) - round(st * FPS)

@@ -27,6 +27,8 @@ const shot = (name: string, hy: number): Shot => {
     case "sign": return { pos: [0.5, 1.5, 0.7], look: [0.42, 1.5, -1.17], fov: 22 };
     case "back": return { pos: [0.55, 1.6, 3.0], look: [0, 1.05, -1.5], fov: 42 };
     case "sclose": return { pos: [0.25, hy + 0.3, 2.2], look: [0, hy + 0.02, 0], fov: 40 };
+    case "topcut": return { pos: [1.7, 5.2, 1.5], look: [0.2, 0.8, -0.75], fov: 40 };
+    case "dashbtn": return { pos: [-0.25, 1.5, 0.2], look: [0.45, 1.03, 0.7], fov: 36 };
     case "carwide": return { pos: [3.4, 2.5, 4.4], look: [-0.4, 0.8, -0.7], fov: 42 };
     case "carside": return { pos: [2.4, 1.85, 0.8], look: [0.1, hy - 0.05, -0.1], fov: 36 };
     case "digback": return { pos: [-2.6, 1.7, -6.0], look: [-0.4, 0.75, -3.0], fov: 44 };
@@ -107,7 +109,7 @@ const World: React.FC<{ s: any; lf: number; dur: number; t: number; ok: boolean;
   const n = cams.length, seg = dur / n, ci = Math.max(0, Math.min(n - 1, Math.floor(lf / seg)));
   const k = camK ?? (lf - ci * seg) / seg;
   const cn0 = camName ?? cams[ci]; const S = shot(snowSet && cn0 === "close" ? "sclose" : cn0, hy);
-  const pos = lerp(S.pos, S.look, 0.1 * k);
+  const pos = add(lerp(S.pos, S.look, 0.1 * k), snowSet ? [0.16 * (k - 0.5) * (ci % 2 ? -1 : 1), 0.05 * (k - 0.5), 0] : [0, 0, 0]);
   const A = actAt(s, lf);
   const mine = w === s.who;
   const pose: PoseName = mine ? A.pose : (s.splitPose?.[w] ?? (w === "kei" ? "phone" : "kneel"));
@@ -122,7 +124,7 @@ const World: React.FC<{ s: any; lf: number; dur: number; t: number; ok: boolean;
   return (
     <>
       <Cam pos={add(add(C, pos), sh)} look={add(add(C, S.look), sh)} fov={S.fov * (1 - 0.2 * H.punch)} roll={roll} />
-      {snowSet ? <><SnowLight /><SnowCar p={C} t={t} snow={s.snow0 !== undefined ? s.snow0 + (s.snow - s.snow0) * ease(lf / dur) : s.snow ?? 0.3}
+      {snowSet ? <><SnowLight /><SnowCar p={C} t={t} cut={cn0 === "topcut"} snow={s.snow0 !== undefined ? s.snow0 + (s.snow - s.snow0) * ease(lf / dur) : s.snow ?? 0.3}
           gas={s.gas0 !== undefined ? s.gas0 + (s.gas - s.gas0) * ease(lf / dur) : s.gas ?? 0} engine={!!s.engine} clear={!!s.clear} win={s.win ?? 0} mark={!!s.mark} tall={s.who === "kei"} /></>
         : s.set === "room" ? <><NightLight /><Room p={[C[0], 0, C[2]]} /></>
         : s.set === "office" ? <><NightLight cool /><Office p={[C[0], 0, C[2]]} /></>
@@ -354,6 +356,7 @@ const Scene: React.FC<{ s: any; f: number; i: number; ok: boolean }> = ({ s, f, 
           </ThreeCanvas>
         </AbsoluteFill>
       )}
+      {s.set === "snow" ? <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 55%, rgba(10,14,30,0.42) 100%)" }} /> : null}
       {gray ? <AbsoluteFill style={{ opacity: gray, background: "radial-gradient(ellipse 55% 34% at 50% 52%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%)" }} /> : null}
       <Speed a={Math.max(H.lines, s.lines ? interpolate(lf, [0, 6, 26], [0, 1, 0], { extrapolateRight: "clamp" }) : 0)} f={f} color={s.who === "kei" ? "#FFF6C8" : "#fff"} />
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 75%, rgba(0,0,0,0.25) 100%)" }} />
