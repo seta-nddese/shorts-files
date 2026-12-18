@@ -55,7 +55,7 @@ RED = {"眠るな", "16分で", "危ないレベルに", "入ってくる", "覚
 SN = dict(set="snow")
 S = [
     # 0秒目：雪にうもれた車の中で、排気ガスがたまっている
-    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside", "close"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
+    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "carside", "close"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
          ev=[(0, "hit")], sfx=[(0, "impact-heavy-hard", -6), (0.4, "bass-rumble-long", -10)],
          say=[("雪で車が/動けなくても、/生き残りたいなら、/エンジンを/かけたまま/眠るな。", NARR)]),
     dict(SN, who="man", pose="sitsleep", face="tired", cams=["muffler", "rear", "gasside"], z=0, snow=0.9, gas=0.8, engine=True, mark=True,
@@ -65,7 +65,7 @@ S = [
     dict(SN, who="man", pose="sit", cams=["carwide", "close"], z=0, snow=0.25, engine=True,
          sfx=[(0, "whoosh-slow-soft", -8)],
          say=[("ひどい雪で、/車が/動けなくなった。", NARR)]),
-    dict(SN, who="man", pose="sitcold", face="normal", cams=["close", "inside"], z=0, snow=0.3, engine=True, label=FAIL,
+    dict(SN, who="man", pose="sitcold", face="normal", cams=["close", "carside"], z=0, snow=0.3, engine=True, label=FAIL,
          acts=[(0, "sitcold", "normal"), (0.55, "sit", "normal")], sfx=[(0.55, "click-button-firm", -4)],
          say=[("さむっ…/暖房つけて/待とう。", MAN)]),
     dict(SN, who="man", pose="sit", cams=["rear", "muffler"], z=0, snow0=0.3, snow=0.85, engine=True, label=FAIL, mark=True,
