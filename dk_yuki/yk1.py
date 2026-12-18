@@ -26,11 +26,11 @@ SB = {
  "さむっ…暖房つけて待とう。": ("Sad", 2, "サ[ム]イ...ダ[ン][ボ][オ]ツ[ケ]テマ[ト]オ.", None),
  "なんか…ねむい…": ("Sad", 3, None, None),
  "いつも、計算どおり。": ("Neutral", 1, "[イ]ツモ,ケ[エ][サ][ン][ド]オリ.", None),
- "暖房、オン…": ("Happy", 2, "ダ[ン][ボ][オ],[オ]ン...", None),
+ "暖房、スイッチオン…": ("Happy", 2, None, None),
  "…計算、しなおし。": ("Sad", 2, None, None),
  "排気ガスの出口、確保。": ("Happy", 3, "ハ[イ][キ][ガ]スノ[デ]グチ,[カ]クホ.", None),
 }
-YOMI = [("眠るな。", "眠るな！"), ("電田計", "デンダケイ"), ("シャープ9910", "シャープ、キュウキュウイチマル"), ("119番に電話", "ひゃくじゅうきゅうばんに、でんわ"), ("カイロ", "かいろ"), ("積んでる", "つんでる"), ("さむっ", "さむい")]
+YOMI = [("眠るな。", "眠るな！"), ("電田計", "デンダケイ"), ("シャープ9910", "シャープ、キュウキュウイチマル"), ("9910", "キュウキュウイチマル"), ("119番に電話", "ひゃくじゅうきゅうばんに、でんわ"), ("カイロ", "かいろ"), ("積んでる", "つんでる"), ("さむっ", "さむい")]
 def yomi(t):
     for k, r in YOMI: t = t.replace(k, r)
     return t
@@ -54,10 +54,10 @@ FAIL = "❌ エンジンをかけたまま待つ"
 SN = dict(set="snow")
 S = [
     # 0秒目：雪にうもれた車の中で、排気ガスがたまっている
-    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
+    dict(SN, who="man", pose="sitsleep", face="tired", cams=["close", "gasside", "muffler"], z=0, snow=0.9, gas=0.8, engine=True, title=("雪で車が動けなくても", "エンジンをかけたまま眠るな"),
          ev=[(0, "hit")], sfx=[(0, "impact-heavy-hard", -6), (0.4, "bass-rumble-long", -10)],
          say=[("雪で車が/動けなくても、/生き残りたいなら、/エンジンを/かけたまま/眠るな。", NARR)]),
-    dict(SN, who="man", pose="sitsleep", face="tired", cams=["muffler"], z=0, snow=0.9, gas=0.8, engine=True, mark=True,
+    dict(SN, who="man", pose="sitsleep", face="tired", cams=["muffler", "rear", "gasside"], z=0, snow=0.9, gas=0.8, engine=True, mark=True,
          num=dict(top="マフラーが雪にうまると", n=16, unit="分", sub="車内が危ないレベル（JAFのテスト）", tag="たった16分！", src="出典：JAFユーザーテスト（2015年）"),
          sfx=[(0, "data-countup-medium", -6), (26, "impact-medium-hard", -4)],
          say=[("JAFの/テストでは、/マフラーが/雪にうまると、/たった/16分で、/危ないレベルに。", NARR)]),
@@ -80,12 +80,12 @@ S = [
          sfx=[(0, "bass-sub-drop-medium", -3), (8, "notification-failure-fall", -6)],
          say=[("男は、/そのまま/目を/覚まさなかった。", NARR)]),
     # ここから電田計
-    dict(SN, who="kei", pose="sitcold", cams=["kfront", "close"], z=0, snow=0.85, engine=True, glint=22, lines=True, title=("雪で車が動けなくても", "電田計はいつも計算どおり"),
+    dict(SN, who="kei", pose="sitcold", cams=["kfront", "close", "kfront"], z=0, snow=0.85, engine=True, glint=22, lines=True, title=("雪で車が動けなくても", "電田計はいつも計算どおり"),
          ev=[(4, "hit")], sfx=[(4, "cinematic-slam-big", -6), (22, "shimmer-short-bright", -5)],
          say=[("雪で車が/動けなくても、/電田計は", NARR), ("いつも、/計算どおり。", KEIR, "イ'ツモ、ケエサンド'オリ")]),
     dict(SN, who="kei", pose="sitpoint", cams=["close", "close", "muffler"], z=0, snow=0.85, engine=True, gas=0.4, label="❌ マフラーがうまったまま暖房", pad=0.4,
          acts=[(0, "sit"), (8, "sitpoint")], screens=[(0, ""), (0.3, "ERROR")], ev=[(0.3, "hit")], sfx=[(14, "click-button-firm", -6), (0.3, "digital-denied", -2)],
-         say=[("暖房、/オン…", KEI, "ダンボ'オ、オ'ン"), ("…計算、/しなおし。", KEI, "ケエサン'、シナオシ'")]),
+         say=[("暖房、/スイッチオン…", KEI), ("…計算、/しなおし。", KEI, "ケエサン'、シナオシ'")]),
     dict(SN, who="kei", pose="sit", cams=["kfront", "close", "kfront"], z=0, snow=0.85, engine=False, blanket=True, label="✅① できるだけエンジンを切る",
          acts=[(0, "sit"), (0.25, "sitcold")], ev=[(0.05, "hit")], screen="OFF",
          sfx=[(0.05, "digital-power-down", -4), (0.5, "swish-medium", -8)],
@@ -93,19 +93,19 @@ S = [
     dict(SN, who="kei", pose="shovel", out=True, cams=["dig", "digclose", "muffler"], z=0, snow0=0.85, snow=0.85, clear=True, engine=True, mark=True,
          label="✅② かけるならマフラーの雪をどける", sfx=[(0.1, "swish-hard", -8), (0.35, "swish-hard", -8), (0.6, "swish-hard", -8)],
          say=[("エンジンを/かけるなら、/マフラーの/まわりの/雪を、/こまめに/どける。", NARR)]),
-    dict(SN, who="kei", pose="shovel", out=True, cams=["digclose", "muffler"], z=0, snow=0.85, clear=True, engine=True, screen="OK", mood="happy",
+    dict(SN, who="kei", pose="shovel", out=True, cams=["digface"], z=0, snow=0.85, clear=True, engine=True, screen="OK", mood="happy",
          ev=[(0.4, "sparkle")], sfx=[(0.4, "shimmer-medium-sparkle", -6)],
          say=[("排気ガスの/出口、/確保。", KEI, "ハイキガ'スノ/デ'グチ、カクホ'")]),
-    dict(SN, who="kei", pose="sit", cams=["winout", "kfront"], z=0, snow=0.85, engine=True, gas0=0.2, gas=0.6, win=1, label="❌ 窓を開けるだけで安心する",
+    dict(SN, who="kei", pose="sit", cams=["wingap", "kfront"], z=0, snow=0.85, engine=True, gas0=0.3, gas=0.7, win=1, mood="sad", screens=[(0, ""), (0.55, "NG")], label="❌ 窓を開けるだけで安心する",
          sfx=[(0.1, "whoosh-medium-soft", -8), (0.6, "notification-failure-pluck", -8)],
          say=[("窓を/少し/開けても、/それだけでは/防げない。", NARR)]),
-    dict(SN, who="kei", pose="sitphone", cams=["close", "kfront"], z=0, snow=0.85, clear=True, engine=False, blanket=True, label="✅③ 動けないときは #9910", screen="#9910",
+    dict(SN, who="kei", pose="sitphone", cams=["close", "kfront", "close", "kfront"], z=0, snow=0.85, clear=True, engine=False, blanket=True, label="✅③ 動けないときは #9910", screen="#9910",
          sfx=[(0.15, "phone-keypad", -6), (0.3, "phone-keypad", -6)],
          say=[("動けない/ときは、/道路緊急/ダイヤル、/シャープ/9910。/具合が/悪ければ、/すぐ/119番に/電話。", NARR)]),
     dict(SN, who="kei", pose="sitpoint", cams=["kfront", "close"], z=0, snow=0.85, engine=False, blanket=True, mood="happy",
          sfx=[(0, "notification-success-soft", -8)],
          say=[("あなたの/車に、/スコップ、/積んでる？", NARR)]),
-    dict(SN, who="kei", pose="sitthumbs", screen="", mood="happy", cams=["close", "kfront"], z=0, snow=0.85, engine=False, blanket=True, glint=8, sub_card=True, pad=1.0,
+    dict(SN, who="kei", pose="sitthumbs", screen="", mood="happy", cams=["kfront", "close"], z=0, snow=0.85, engine=False, blanket=True, glint=8, sub_card=True, pad=1.0,
          acts=[(0, "sit"), (5, "sitthumbs")], ev=[(8, "sparkle"), (0.8, "press")],
          sfx=[(5, "swish-medium", -8), (8, "shimmer-medium-sparkle", -5), (0.8, "click-button-firm", -7), (0.82, "notification-success-ding-ding", -8)],
          say=[("電田計は", NARR), ("いつも、/計算どおり。", KEIR, "イ'ツモ、ケエサンド'オリ")]),
@@ -139,6 +139,44 @@ def synth(text, v, kana=None):
         return np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768
 
 SBP = sbv2_all(list(dict.fromkeys(sy[0].replace("/", "") for sc in S for sy in sc["say"] if sy[1].get("sbv2"))))
+# 字幕の時刻：文字数ではなく「音の数（モーラ）」と、声の中の「間（無音）」で決める
+_all = sorted({yomi(pp) for sc in S for sy in sc["say"] if sy[1].get("sbv2") for pp in sy[0].split("/")})
+json.dump(_all, open(f"{OUT}/mora_in.json", "w"), ensure_ascii=False)
+os.system(f"/home/user/work/sbv2env/bin/python /home/user/youtube/dk/mora_count.py {OUT}/mora_in.json {OUT}/mora.json 2>/dev/null")
+MORA = json.load(open(f"{OUT}/mora.json"))
+def chunk_times(parts, x):
+    a = np.abs(x); hop = int(SR * 0.01); n = len(a) // hop
+    rms = np.array([a[i * hop:(i + 1) * hop].mean() for i in range(n)]); on = rms > rms.max() * 0.04
+    idx = np.where(on)[0]; s0, s1 = idx[0], idx[-1] + 1
+    gaps = []; i = s0
+    while i < s1:
+        if not on[i]:
+            j = i
+            while j < s1 and not on[j]: j += 1
+            if j - i >= 7: gaps.append((i, j))
+            i = j
+        else: i += 1
+    m = [MORA.get(yomi(pp), len(pp)) for pp in parts]
+    bounds = [k for k, pp in enumerate(parts[:-1]) if pp.strip()[-1:] in "、。…？"]
+    if bounds and len(gaps) >= len(bounds):
+        tot_m = sum(m); cum = np.cumsum(m); g = []; used = set()
+        for b in bounds:  # 音の数から見込んだ時刻に、いちばん近い「間」を選ぶ
+            exp = s0 + (s1 - s0) * cum[b] / tot_m
+            cand = [q for q in gaps if q not in used and (not g or q[0] > g[-1][0])]
+            if not cand: break
+            q = min(cand, key=lambda q: abs((q[0] + q[1]) / 2 - exp)); g.append(q); used.add(q)
+        if len(g) < len(bounds): g = sorted(sorted(gaps, key=lambda q: q[0] - q[1])[:len(bounds)])
+        edges = [(s0, g[0][0])] + [(g[k][1], g[k + 1][0]) for k in range(len(g) - 1)] + [(g[-1][1], s1)]
+        groups = []; st = 0
+        for b in bounds: groups.append(list(range(st, b + 1))); st = b + 1
+        groups.append(list(range(st, len(parts))))
+    else:
+        edges = [(s0, s1)]; groups = [list(range(len(parts)))]
+    ct = [0.0] * len(parts)
+    for (e0, e1), gr in zip(edges, groups):
+        tot = sum(m[k] for k in gr); acc = 0
+        for k in gr: ct[k] = (e0 + (e1 - e0) * acc / tot) * 0.01; acc += m[k]
+    return ct
 t = 0.15; scenes = []; voices = []; sfxs = []
 for i, s in enumerate(S):
     st = t; chunks = []
@@ -147,8 +185,9 @@ for i, s in enumerate(S):
         parts = text.split("/")
         x = synth(text.replace("/", ""), v, kana); d = len(x) / SR
         w = [len(pp) for pp in parts] if v.get("sbv2") else [len(synth(pp, v)) for pp in parts]; tot = sum(w); acc = 0
+        CT = chunk_times(parts, x) if v.get("sbv2") else None
         for ci, (pp, ww) in enumerate(zip(parts, w)):
-            ct = s["chunkT"][ci] if s.get("chunkT") and v is NARR else acc / tot * d
+            ct = CT[ci] if CT else acc / tot * d
             chunks.append([round((t + ct) * FPS), pp.strip("、。"), v.get("col") or ("y" if v.get("kei") else s.get("col", "w"))]); acc += ww
         voices.append((t, x)); t += d + 0.08
     t += 0.12 + s.get("pad", 0)
