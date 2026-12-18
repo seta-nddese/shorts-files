@@ -90,7 +90,7 @@ S = [
          acts=[(0, "sit"), (0.25, "sitcold")], ev=[(0.05, "hit")], screen="OFF",
          sfx=[(0.05, "digital-power-down", -4), (0.5, "swish-medium", -8)],
          say=[("まず、/できるだけ/エンジンを/切る。/寒さは、/毛布や/カイロで/しのぐ。", NARR)]),
-    dict(SN, who="kei", pose="shovel", out=True, cams=["dig", "digclose", "muffler"], z=0, snow0=0.85, snow=0.85, clear=True, engine=True, mark=True,
+    dict(SN, who="kei", pose="shovel", out=True, cams=["dig", "digclose", "digback"], z=0, snow0=0.85, snow=0.85, clear=True, engine=True, mark=True,
          label="✅② かけるならマフラーの雪をどける", sfx=[(0.1, "swish-hard", -8), (0.35, "swish-hard", -8), (0.6, "swish-hard", -8)],
          say=[("エンジンを/かけるなら、/マフラーの/まわりの/雪を、/こまめに/どける。", NARR)]),
     dict(SN, who="kei", pose="shovel", out=True, cams=["digface"], z=0, snow=0.85, clear=True, engine=True, screen="OK", mood="happy",

@@ -11,7 +11,7 @@ import nk1 from "../../public/dk_nk1.json";
 import yk1 from "../../public/dk_yk1.json";
 
 export const DK3: Record<string, any> = { dk2, nk1, yk1 };
-const W = 1080, HH = 1920, RS = 2 / 3; // 3Dは 720x1280 で描いて拡大（速さのため）
+const W = 1080, HH = 1920, RS = 1; // 3Dは 1080x1920 でそのまま描く（画質を上げた 2026-12-18）
 
 type Shot = { pos: V3; look: V3; fov: number };
 const shot = (name: string, hy: number): Shot => {
@@ -26,15 +26,17 @@ const shot = (name: string, hy: number): Shot => {
     case "orz2": return { pos: [0.45, 1.05, 2.8], look: [0.1, 0.45, 0.3], fov: 46 };
     case "sign": return { pos: [0.5, 1.5, 0.7], look: [0.42, 1.5, -1.17], fov: 22 };
     case "back": return { pos: [0.55, 1.6, 3.0], look: [0, 1.05, -1.5], fov: 42 };
+    case "sclose": return { pos: [0.25, hy + 0.3, 2.2], look: [0, hy + 0.02, 0], fov: 40 };
     case "carwide": return { pos: [3.4, 2.5, 4.4], look: [-0.4, 0.8, -0.7], fov: 42 };
-    case "carside": return { pos: [3.5, 1.65, -0.7], look: [-0.1, hy - 0.12, 0.05], fov: 36 };
+    case "carside": return { pos: [2.4, 1.85, 0.8], look: [0.1, hy - 0.05, -0.1], fov: 36 };
+    case "digback": return { pos: [-2.6, 1.7, -6.0], look: [-0.4, 0.75, -3.0], fov: 44 };
     case "rear": return { pos: [1.7, 1.4, -5.6], look: [-0.5, 0.5, -2.2], fov: 42 };
     case "muffler": return { pos: [0.5, 1.5, -4.9], look: [-0.9, 0.3, -2.6], fov: 36 };
     case "inside": return { pos: [-0.78, 1.28, 0.32], look: [0.0, hy - 0.05, 0.05], fov: 58 };
     case "dig": return { pos: [-3.4, 2.3, -7.4], look: [-0.4, 0.8, -3.0], fov: 42 };
     case "digclose": return { pos: [-2.6, 1.6, -5.9], look: [-0.4, 0.75, -2.9], fov: 40 };
-    case "kfront": return { pos: [-0.35, hy + 0.15, 2.5], look: [0, hy - 0.3, 0], fov: 44 };
-    case "gasside": return { pos: [3.0, 1.55, -0.3], look: [-0.2, 0.95, 0.0], fov: 46 };
+    case "kfront": return { pos: [-0.3, hy + 0.35, 2.3], look: [0, hy + 0.02, 0], fov: 42 };
+    case "gasside": return { pos: [2.4, 2.0, 1.7], look: [-0.1, 1.15, -0.5], fov: 44 };
     case "winout": return { pos: [2.0, 1.75, 1.1], look: [0.35, 1.45, -0.45], fov: 30 };
     case "wingap": return { pos: [-1.0, hy + 0.4, 2.4], look: [0.4, hy - 0.1, -0.1], fov: 50 };
     case "digface": return { pos: [-2.5, 1.65, -2.9], look: [0.05, 1.25, -3.2], fov: 38 };
@@ -104,7 +106,7 @@ const World: React.FC<{ s: any; lf: number; dur: number; t: number; ok: boolean;
   const cams: string[] = s.cams;
   const n = cams.length, seg = dur / n, ci = Math.max(0, Math.min(n - 1, Math.floor(lf / seg)));
   const k = camK ?? (lf - ci * seg) / seg;
-  const S = shot(camName ?? cams[ci], hy);
+  const cn0 = camName ?? cams[ci]; const S = shot(snowSet && cn0 === "close" ? "sclose" : cn0, hy);
   const pos = lerp(S.pos, S.look, 0.1 * k);
   const A = actAt(s, lf);
   const mine = w === s.who;

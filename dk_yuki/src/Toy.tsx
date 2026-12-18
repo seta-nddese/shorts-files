@@ -466,7 +466,7 @@ export const Cam: React.FC<{ pos: V3; look: V3; fov?: number; roll?: number }> =
 // ---------- 雪の夜道と車（電田計③） ----------
 export const SnowLight: React.FC = () => (<>
   <hemisphereLight args={["#AFC3EE", "#E9EEF6", 1.0]} />
-  <directionalLight position={[3, 7, 4]} intensity={1.3} color="#DCE6FF" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+  <directionalLight position={[3, 7, 4]} intensity={1.3} color="#DCE6FF" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} shadow-bias={-0.0004} shadow-normalBias={0.02} />
   <ambientLight intensity={0.22} />
   <fog attach="fog" args={["#3B4868", 7, 30]} />
   <color attach="background" args={["#2B3655"]} />
@@ -488,7 +488,7 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
   const cx = p[0] - 0.4, cz = p[2] - 0.6;
   const R = tall ? 0.24 : 0; // 電田計は頭が大きいので屋根を上げる
   const h = 0.18 + 0.62 * snow, rearH = clear ? 0.1 : h;
-  const glass = (q: V3, sz: V3) => <mesh position={q}><boxGeometry args={sz} /><meshStandardMaterial color="#BFD6EE" transparent opacity={0.16} roughness={0.05} depthWrite={false} /></mesh>;
+  const glass = (q: V3, sz: V3) => <mesh position={q}><boxGeometry args={sz} /><meshStandardMaterial color="#8FB3D9" transparent opacity={0.3} roughness={0.05} metalness={0.3} depthWrite={false} /></mesh>;
   const blocked = !clear && snow > 0.45;
   const puffs = engine ? Array.from({ length: blocked ? 14 : 7 }).map((_, i) => {
     const n = blocked ? 14 : 7, k = ((t * 0.45 + i / n) % 1);
@@ -510,11 +510,24 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
         <RB p={[0, 2.2, 0]} s={[0.16, 4.4, 0.16]} c="#6B5B4E" rad={0.03} />
         <mesh position={[0, 4.0, 0]}><sphereGeometry args={[0.18, 12, 8]} /><meshStandardMaterial color="#FFE9B0" emissive="#FFD27A" emissiveIntensity={1.4} /></mesh>
       </group>)}
+      {[-4, 4].map((z, i) => <pointLight key={"sl" + z} position={[cx + (i % 2 ? 3.6 : -3.6), 3.8, cz + z]} color="#FFD49A" intensity={6} distance={11} decay={1.6} />)}
+      {[[-14, -26], [-5, -30], [6, -28], [16, -24], [-20, 10], [20, 6]].map(([x, z], i) => <mesh key={"mt" + i} position={[cx + x, 0, cz + z]}><coneGeometry args={[5 + (i % 3) * 1.5, 6 + (i % 2) * 3, 5]} /><meshStandardMaterial color="#5E6B8C" roughness={1} /></mesh>)}
+      {Array.from({ length: 16 }).map((_, i) => { const x = (i % 2 ? 1 : -1) * (5.2 + (i * 1.7) % 3), z = -16 + i * 2.3; return <group key={"tr" + i} position={[cx + x, 0, cz + z]}>
+        <mesh position={[0, 1.1, 0]}><coneGeometry args={[0.8, 2.2, 7]} /><meshStandardMaterial color="#2F4A44" roughness={0.9} /></mesh>
+        <mesh position={[0, 1.55, 0]}><coneGeometry args={[0.62, 1.1, 7]} /><meshStandardMaterial color="#F2F5FA" roughness={0.95} /></mesh>
+        <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.1, 0.12, 0.4, 6]} /><meshStandardMaterial color="#4A3B30" /></mesh></group>; })}
+      {[[0, 8.5], [0.1, -8.5], [0, 15]].map(([x, z], i) => <group key={"oc" + i} position={[cx + x, 0, cz + z]}>
+        <RB p={[0, 0.62, 0]} s={[1.7, 0.62, 3.9]} rad={0.16} c={["#3D5A80", "#E8E8E8", "#2B2B2B"][i]} rough={0.35} />
+        <RB p={[0, 1.25, -0.3]} s={[1.5, 0.6, 2.0]} rad={0.12} c="#5D7590" rough={0.2} />
+        <RB p={[0, 1.62, -0.3]} s={[1.5, 0.18, 2.0]} rad={0.08} c="#F7F9FC" rough={0.95} />
+        <RB p={[0, 0.3, 0]} s={[2.4, 0.6, 4.4]} rad={0.25} c="#F4F7FB" rough={0.95} />
+        {[-0.55, 0.55].map((xx) => <RB key={xx} p={[xx, 0.78, -1.96]} s={[0.26, 0.14, 0.04]} rad={0.03} c="#C21E1E" e="#FF2A2A" ei={1.2} />)}
+      </group>)}
       {/* 車 */}
       <group position={[cx, 0, cz]}>
         <RB p={[0, 0.62, 0]} s={[1.7, 0.62, 3.9]} rad={0.16} c="#C8323A" rough={0.35} />
-        <RB p={[0, 1.53 + R, -0.35]} s={[1.5, 0.08, 2.0]} rad={0.04} c="#B12C33" rough={0.35} />
-        {[[-0.72, 0.62], [0.72, 0.62], [-0.72, -1.32], [0.72, -1.32]].map(([x, z], i) => <RB key={i} p={[x, 1.22 + R / 2, z]} s={[0.07, 0.6 + R, 0.07]} rad={0.02} c="#B12C33" />)}
+        <RB p={[0, 1.53 + R, -0.35]} s={[1.56, 0.12, 2.06]} rad={0.06} c="#B12C33" rough={0.3} />
+        {[[-0.72, 0.62], [0.72, 0.62], [-0.72, -1.32], [0.72, -1.32]].map(([x, z], i) => <RB key={i} p={[x, 1.22 + R / 2, z]} s={[0.11, 0.62 + R, 0.11]} rad={0.03} c="#B12C33" />)}
         {glass([0, 1.2 + R / 2, 0.64], [1.42, 0.56 + R, 0.02])}
         {glass([0, 1.2 + R / 2, -1.34], [1.42, 0.56 + R, 0.02])}
         {glass([-0.75, 1.2 + R / 2, -0.35], [0.02, 0.56 + R, 1.9])}
@@ -536,11 +549,24 @@ export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; 
         <RB p={[0.4, 0.98, 0.18]} s={[0.52, 0.72, 0.14]} r={[-0.12, 0, 0]} rad={0.06} c="#3A3D44" />
         <RB p={[0.4, 0.5, 0.55]} s={[0.52, 0.14, 0.55]} rad={0.05} c="#3A3D44" />
         <RB p={[-0.4, 0.98, 0.18]} s={[0.52, 0.72, 0.14]} r={[-0.12, 0, 0]} rad={0.06} c="#3A3D44" />
-        <mesh position={[0.4, 1.1, 1.18]} rotation={[-1.0, 0, 0]}><torusGeometry args={[0.17, 0.025, 8, 24]} /><M c="#222" /></mesh>
+        <mesh position={[0.4, 0.98, 1.22]} rotation={[-1.25, 0, 0]}><torusGeometry args={[0.14, 0.022, 8, 24]} /><M c="#222" /></mesh>
         <RB p={[0, 0.97, 1.2]} s={[1.5, 0.12, 0.4]} rad={0.04} c="#2E3036" />
         {[[-0.86, 1.25], [0.86, 1.25], [-0.86, -1.25], [0.86, -1.25]].map(([x, z], i) => <mesh key={i} position={[x, 0.33, z]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.33, 0.33, 0.24, 20]} /><M c="#1C1C1E" /></mesh>)}
         {[-0.55, 0.55].map((x) => <RB key={x} p={[x, 0.75, 1.95]} s={[0.32, 0.14, 0.04]} rad={0.03} c="#FFF6D8" e="#FFF1C0" ei={engine ? 1.5 : 0.2} />)}
+        {engine ? <><pointLight position={[0, 0.8, 2.6]} color="#FFF1C0" intensity={2.2} distance={6} decay={2} /><pointLight position={[0, 0.8, -2.5]} color="#FF3A3A" intensity={1.0} distance={3} decay={2} /></> : null}
         {[-0.62, 0.62].map((x) => <RB key={x} p={[x, 0.78, -1.95]} s={[0.26, 0.14, 0.04]} rad={0.03} c="#C21E1E" e="#FF2A2A" ei={engine ? 1.2 : 0.2} />)}
+        {/* 車らしさ：バンパー・グリル・ミラー・ドアの線・タイヤハウス・ナンバー・窓の下のふち */}
+        <RB p={[0, 0.42, 1.98]} s={[1.74, 0.2, 0.12]} rad={0.06} c="#2B2D33" />
+        <RB p={[0, 0.42, -1.98]} s={[1.74, 0.2, 0.12]} rad={0.06} c="#2B2D33" />
+        <RB p={[0, 0.66, 1.96]} s={[0.62, 0.16, 0.03]} rad={0.03} c="#1E1F24" />
+        <RB p={[0, 0.58, -2.04]} s={[0.36, 0.14, 0.02]} rad={0.01} c="#F2F2EA" />
+        {[-1, 1].map((sx) => <group key={"m" + sx}><RB p={[sx * 0.93, 1.02, 0.55]} s={[0.16, 0.12, 0.1]} rad={0.04} c="#B12C33" /><RB p={[sx * 0.86, 1.0, 0.6]} s={[0.06, 0.04, 0.04]} c="#2B2D33" /></group>)}
+        {[-1, 1].map((sx) => <RB key={"d" + sx} p={[sx * 0.852, 0.64, -0.2]} s={[0.01, 0.5, 0.012]} c="#7E1C22" />)}
+        {[-1, 1].map((sx) => <RB key={"b" + sx} p={[sx * 0.79, 0.94, -0.35]} s={[0.12, 0.05, 2.05]} rad={0.02} c="#9E252C" />)}
+        {[[-0.86, 1.25], [0.86, 1.25], [-0.86, -1.25], [0.86, -1.25]].map(([x, z], i) => <group key={"w" + i}>
+          <mesh position={[x * 1.0, 0.36, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.39, 0.39, 0.06, 24, 1, true, 0, Math.PI]} /><M c="#141416" /></mesh>
+          <mesh position={[x * 1.04, 0.33, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.16, 0.16, 0.2, 16]} /><M c="#9AA0A8" m={0.7} r={0.3} /></mesh>
+        </group>)}
         {/* マフラー */}
         <mesh position={[-0.5, 0.28, -1.98]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.055, 0.055, 0.3, 16]} /><M c="#5C5F66" m={0.6} r={0.4} /></mesh>
         {mark ? <mesh renderOrder={10} position={[-0.5, 0.28, -2.16]}><torusGeometry args={[0.2 + 0.02 * Math.sin(t * 8), 0.03, 8, 32]} /><meshBasicMaterial color="#FF3B30" depthTest={false} transparent /></mesh> : null}
