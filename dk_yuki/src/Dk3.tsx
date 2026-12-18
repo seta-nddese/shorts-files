@@ -30,7 +30,7 @@ const shot = (name: string, hy: number): Shot => {
     case "topcut": return { pos: [1.7, 5.2, 1.5], look: [0.2, 0.8, -0.75], fov: 40 };
     case "dashbtn": return { pos: [-0.25, 1.5, 0.2], look: [0.45, 1.03, 0.7], fov: 36 };
     case "carwide": return { pos: [3.4, 2.5, 4.4], look: [-0.4, 0.8, -0.7], fov: 42 };
-    case "carside": return { pos: [2.4, 1.85, 0.8], look: [0.05, hy - 0.02, 0.13], fov: 36 };
+    case "carside": return { pos: [1.55, hy + 0.3, 2.0], look: [0.1, hy - 0.05, 0.1], fov: 38 };
     case "digback": return { pos: [-2.6, 1.7, -6.0], look: [-0.4, 0.75, -3.0], fov: 44 };
     case "rear": return { pos: [1.7, 1.4, -5.6], look: [-0.5, 0.5, -2.2], fov: 42 };
     case "muffler": return { pos: [0.5, 1.5, -4.9], look: [-0.9, 0.3, -2.6], fov: 36 };
@@ -124,7 +124,7 @@ const World: React.FC<{ s: any; lf: number; dur: number; t: number; ok: boolean;
   return (
     <>
       <Cam pos={add(add(C, pos), sh)} look={add(add(C, S.look), sh)} fov={S.fov * (1 - 0.2 * H.punch)} roll={roll} />
-      {snowSet ? <><SnowLight /><SnowCar p={C} t={t} cut={cn0 === "topcut"} snow={s.snow0 !== undefined ? s.snow0 + (s.snow - s.snow0) * ease(lf / dur) : s.snow ?? 0.3}
+      {snowSet ? <><SnowLight /><SnowCar p={C} t={t} cut={cn0 === "topcut"} noglass={["close", "sclose", "kfront", "carside"].includes(cn0)} snow={s.snow0 !== undefined ? s.snow0 + (s.snow - s.snow0) * ease(lf / dur) : s.snow ?? 0.3}
           gas={s.gas0 !== undefined ? s.gas0 + (s.gas - s.gas0) * ease(lf / dur) : s.gas ?? 0} engine={!!s.engine} clear={!!s.clear} win={s.win ?? 0} mark={!!s.mark} tall={s.who === "kei"} /></>
         : s.set === "room" ? <><NightLight /><Room p={[C[0], 0, C[2]]} /></>
         : s.set === "office" ? <><NightLight cool /><Office p={[C[0], 0, C[2]]} /></>

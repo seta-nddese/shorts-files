@@ -500,6 +500,7 @@ export const SnowLight: React.FC = () => (<>
   <color attach="background" args={["#2B3655"]} />
 </>);
 const Flakes: React.FC<{ t: number; c: V3; n?: number; sz?: number; seed?: number }> = ({ t, c, n = 260, sz = 0.045, seed = 0 }) => {
+  // 車の中と車の前（カメラと顔のあいだ）には雪を降らせない
   const geo = useMemo(() => new THREE.BufferGeometry(), []);
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -507,6 +508,8 @@ const Flakes: React.FC<{ t: number; c: V3; n?: number; sz?: number; seed?: numbe
     pos[i * 3] = c[0] + (r(1) - 0.5) * 9 + Math.sin(t * 0.9 + i) * 0.15;
     pos[i * 3 + 1] = 4.2 - ((r(2) * 4.2 + t * (0.55 + r(3) * 0.4)) % 4.2);
     pos[i * 3 + 2] = c[2] + (r(4) - 0.5) * 9 + t * 0.25 % 1;
+    const lx = pos[i * 3] - c[0], lz = pos[i * 3 + 2] - c[2], ly = pos[i * 3 + 1];
+    if (lx > -1.2 && lx < 2.4 && lz > -1.5 && lz < 4.0 && ly > 0.8 && ly < 2.6) pos[i * 3 + 1] = -5;
   }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   return <points geometry={geo}><pointsMaterial color="#FFFFFF" size={sz} sizeAttenuation transparent opacity={0.9} depthWrite={false} /></points>;
@@ -534,11 +537,11 @@ const snowGround = () => {
   g.computeVertexNormals(); snowGroundC = g; return g;
 };
 // p：運転席の人の位置。snow：雪の高さ 0〜1。gas：車内の排気ガス 0〜1。engine：エンジンON。clear：マフラーのまわりを除雪ずみ。win：窓のすきま 0〜1。mark：マフラーに赤い輪
-export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; engine?: boolean; clear?: boolean; win?: number; mark?: boolean; tall?: boolean; cut?: boolean }> = ({ p, t, snow = 0.3, gas = 0, engine = false, clear = false, win = 0, mark = false, tall = false, cut = false }) => {
+export const SnowCar: React.FC<{ p: V3; t: number; snow?: number; gas?: number; engine?: boolean; clear?: boolean; win?: number; mark?: boolean; tall?: boolean; cut?: boolean; noglass?: boolean }> = ({ p, t, snow = 0.3, gas = 0, engine = false, clear = false, win = 0, mark = false, tall = false, cut = false, noglass = false }) => {
   const cx = p[0] - 0.4, cz = p[2] - 0.6;
   const R = tall ? 0.24 : 0; // 電田計は頭が大きいので屋根を上げる
   const h = 0.18 + 0.62 * snow, rearH = clear ? 0.1 : h;
-  const glass = (q: V3, sz: V3) => <mesh position={q}><boxGeometry args={sz} /><meshStandardMaterial color="#8FB3D9" transparent opacity={0.3} roughness={0.05} metalness={0.3} depthWrite={false} /></mesh>;
+  const glass = (q: V3, sz: V3) => noglass ? null : <mesh position={q}><boxGeometry args={sz} /><meshStandardMaterial color="#8FB3D9" transparent opacity={0.3} roughness={0.05} metalness={0.3} depthWrite={false} /></mesh>;
   const blocked = !clear && snow > 0.45;
   const puffs = engine ? Array.from({ length: blocked ? 14 : 7 }).map((_, i) => {
     const n = blocked ? 14 : 7, k = ((t * 0.45 + i / n) % 1);
