@@ -39,7 +39,7 @@ S = [
   dict(cams=["leak", "enter", "sniff", "fanStop"], cut=[41, 72, 116], lead=34, say=["あれ、/ガスくさいな。", "とりあえず、/換気扇だ。"]),
   dict(cams=["press", "boom"], cut=[32], fail="換気扇のスイッチを入れる", hold=34, say=[], sfx=[(17, "click"), (21, "spark"), (32, "boom")]),
   dict(cams=["after", "after2"], cut=[36], say=["この男は、/意識を失った。"], tail=12),
-  dict(cams=["dkFace", "dkFace2"], cut=[55], say=[{"wav": "ending_dentakei.wav", "dur": 2.84, "caps": [["電田計は", 0.0, 0.8], ["いつも、", 0.8, 1.98], ["計算どおり", 1.98, 2.84]]}], tail=10),
+  dict(cams=["dkFace", "dkFace2"], cut=[55], say=[{"wav": "ending_dentakei2.wav", "dur": 2.84, "caps": [["電田計は", 0.0, 0.8], ["いつも、", 0.8, 1.98], ["計算どおり", 1.98, 2.84]]}], tail=10),
   dict(cams=["dkNo", "dkNo2", "stove"], cut=[58, 108], check="スイッチは入れない・切らない", say=["換気扇も、電気も、/入れない、/切らない。/火も、/使わない。"]),
   dict(cams=["dkWide", "exit"], cut=[44], check="においが強いなら すぐ外へ", say=["においが強いなら、/すぐ外へ。"], tail=6),
   dict(cams=["winIn", "winOut", "doorOpen"], cut=[30, 54], check="窓とドアを大きく開ける", weak=True, sfx=[(4, "slide"), (54, "door")], say=["窓とドアを、/大きく開ける。"], tail=24),

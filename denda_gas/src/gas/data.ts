@@ -403,7 +403,7 @@ export const GD = [
   ],
   "say": [
    {
-    "wav": "ending_dentakei.wav",
+    "wav": "ending_dentakei2.wav",
     "dur": 2.84,
     "caps": [
      [
@@ -429,7 +429,7 @@ export const GD = [
   "dur": 107,
   "lines": [
    {
-    "wav": "ending_dentakei.wav",
+    "wav": "ending_dentakei2.wav",
     "at": 6,
     "len": 85,
     "caps": [

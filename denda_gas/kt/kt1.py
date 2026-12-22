@@ -39,7 +39,7 @@ S = [
   dict(cams=["run", "runFace"], say=["うわ、/雨だ！", "とりあえず、/あの木の下だ。"]),
   dict(cams=["shelter", "strikeClose"], fail="木の下で雨宿り", hold=30, flashAt=-27, boltEnd=[[-30, -27], [-22, -21]], sfx=[(-30, "thunder")], say=[]),
   dict(cams=["after", "afterRoot"], say=["この男は、/意識を失った。"], tail=12),
-  dict(cams=["dkFace", "dkFace2"], say=[{"wav": "ending_dentakei.wav", "dur": 2.84, "caps": [["電田計は", 0.0, 0.8], ["いつも、", 0.8, 1.98], ["計算どおり", 1.98, 2.84]]}], tail=10),
+  dict(cams=["dkFace", "dkFace2"], say=[{"wav": "ending_dentakei2.wav", "dur": 2.84, "caps": [["電田計は", 0.0, 0.8], ["いつも、", 0.8, 1.98], ["計算どおり", 1.98, 2.84]]}], tail=10),
   dict(cams=["dkWalk", "dkWalk2", "carIn", "carDoor"], check="近くの車に入る", bolt=[[75, 79], [82, 83]], sfx=[(75, "thunder")], say=["近くの車に、/すぐ入る。", "ドアや窓には、/さわらない。"]),
   dict(cams=["dkAway", "dkAwayLow"], check="木から2m以上はなれる", say=["車がないときは、/木の枝や葉から、/2メートル以上/離れる。"]),
   dict(cams=["pole45", "poleUp", "dkCrouch", "dkHands"], check="電柱から4m以上の所でしゃがむ", say=["電柱から/4メートル以上、/てっぺんを/45度以上で/見上げる所で、/しゃがむ。", "持ち物は、/上に出さない。"]),
