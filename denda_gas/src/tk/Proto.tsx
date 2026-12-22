@@ -222,6 +222,29 @@ const makeUmbrella = () => {
   g.position.y = 0; g.traverse((m: any) => { if (m.isMesh) m.castShadow = true; });
   const w = new THREE.Group(); g.position.y = -0.15; w.add(g); return w;
 };
+// 靴をズボンのすそに合わせる。もとの形は、すそが靴底より7.4cm下まで突き抜け、横にも3.4cmずれている
+// すそを靴の中に収まる長さに詰め、靴をすその真ん中へ動かし、足首には靴と同じ色の丸い詰め物を入れて、曲げたときのすき間をふさぐ
+const HEM = { y0: -0.0745, y1: 0.16, lo: 0.07, x: 0.148, z: 0.092 };
+const fitShoes = (o: THREE.Object3D, B: Record<string, THREE.Bone>) => {
+  let sk: THREE.SkinnedMesh | undefined; o.traverse((m: any) => { if (m.isSkinnedMesh) sk = m; }); if (!sk) return;
+  const ix = (n: string) => sk!.skeleton.bones.findIndex((b) => b.name === n);
+  const g = sk.geometry.clone(); const P = g.attributes.position, J = g.attributes.skinIndex as THREE.BufferAttribute, W = g.attributes.skinWeight as THREE.BufferAttribute;
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i); if (y > HEM.y1) continue;
+    const sd = P.getX(i) < 0 ? "l" : "r", cx = HEM.x * (sd === "l" ? -1 : 1), k = (y - HEM.y0) / (HEM.y1 - HEM.y0), sh = 0.88 + 0.12 * k;
+    P.setXYZ(i, cx + (P.getX(i) - cx) * sh, HEM.lo + (HEM.y1 - HEM.lo) * k, HEM.z + (P.getZ(i) - HEM.z) * sh);
+    J.setXYZW(i, ix("calf_" + sd), ix("foot_" + sd), 0, 0); W.setXYZW(i, 1 - 0.5 * (1 - k), 0.5 * (1 - k), 0, 0);
+  }
+  sk.geometry = g;
+  for (const [sd, k] of [["l", -1], ["r", 1]] as const) {
+    const sh = B["foot_" + sd].children.find((c: any) => /shoe/.test(c.name)) as THREE.Mesh | undefined; if (!sh) continue;
+    const inv = sk.skeleton.boneInverses[ix("foot_" + sd)]; const fw = inv.clone().invert();
+    sh.geometry.computeBoundingBox(); const z = sh.geometry.boundingBox!.getSize(new THREE.Vector3()).toArray(); const mn = z.indexOf(Math.min(...z)), mx = z.indexOf(Math.max(...z)), md = 3 - mn - mx;
+    const c = sh.position.clone().applyMatrix4(fw); c.x = HEM.x * k; c.y += z[mn] * 0.075; sh.position.copy(c.applyMatrix4(inv));
+    const sc = sh.scale.toArray() as number[]; sc[mn] *= 1.15; sc[md] *= 1.1; sh.scale.set(sc[0], sc[1], sc[2]);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), sh.material); ball.position.set(HEM.x * k, 0.086, HEM.z).applyMatrix4(inv); ball.castShadow = true; ball.name = "ankle"; B["foot_" + sd].add(ball);
+  }
+};
 export const Dentakei: React.FC<{ clip: string; t: number; p: [number, number, number]; ry?: number; s?: number; pose?: string; post?: Post; cuff?: boolean }> = ({ clip, t, p, ry = 0, s = 1, pose, post, cuff }) => {
   const g = useGltf("tk/dentakei.glb");
   const st = useMemo(() => {
@@ -238,6 +261,7 @@ export const Dentakei: React.FC<{ clip: string; t: number; p: [number, number, n
       const gl = bones["hand_" + sd].children.find((c: any) => /glove/.test(c.name)); if (!gl) continue;
       bones["lowerarm_" + sd].add(gl); gl.position.set(0.0765 * k, 0.385, -0.012); gl.quaternion.identity(); gl.scale.set(0.96, 1, 0.96);
     }
+    if (cuff) fitShoes(o, bones);
     const umb = makeUmbrella(); umb.visible = false; o.add(umb);
     const w = new THREE.Group(); w.add(o);
     return { o, w, mixer, dur: c.duration, bones, base: o.position.y, umb };
