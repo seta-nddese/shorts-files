@@ -699,7 +699,7 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
       {["pole45", "poleUp"].includes(shot) && <PoleZone />}
       {shot === "carIn" && <Bolt from={[-55, 75, -18]} to={[-46, 0, -9]} seed={21} rad={0.07} depth={2} on={bolt} />}
       {["pole45", "poleUp", "dkCrouch", "dkHands", "dkCrouch2", "dkSideT"].includes(shot) && <Obj make={makeUmb} p={[-3.96, 0.085, 7.22]} ry={-0.2} />}
-      {dk && <Dentakei clip={dk.clip} t={t} p={dk.p.toArray() as any} ry={dk.ry} s={dk.s ?? 1} pose={dk.pose} />}
+      {dk && <Dentakei cuff clip={dk.clip} t={t} p={dk.p.toArray() as any} ry={dk.ry} s={dk.s ?? 1} pose={dk.pose} />}
       {noMan ? null : running ? (
         <Person url="tk/char/Superhero_Male_FullBody.gltf" clip={toTree ? "Walk_Loop" : "Jog_Fwd_Loop"} t={toTree ? t * 1.3 : t} post={toTree ? hurry : undefined} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : shot.startsWith("after") || (shot.startsWith("cmpL") && f >= 48) ? (

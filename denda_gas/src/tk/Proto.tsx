@@ -168,7 +168,8 @@ const poseDk = (o: THREE.Object3D, B: Record<string, THREE.Bone>, pose: string, 
   // 手：頭（電卓）の左右の面に、手のひら（白い手袋）をぴったりつける。腕は2本の骨の角度を逆算（ひじは下・前・外）
   o.updateMatrixWorld(true);
   const hb = B['Head']; const hm = hb.children.find((c: any) => c.name === 'dentakei_head') as THREE.Mesh | undefined;
-  const gl = B['hand_l'].children.find((c: any) => /glove/.test(c.name)) as THREE.Mesh | undefined;
+  const glOf = (sd: string) => [...B['hand_' + sd].children, ...B['lowerarm_' + sd].children].find((c: any) => /glove/.test(c.name)) as THREE.Mesh | undefined;
+  const gl = glOf('l'); const onArm = gl?.parent === B['lowerarm_l'];
   if (hm && gl) {
     hm.geometry.computeBoundingBox(); const bb = hm.geometry.boundingBox!.clone().applyMatrix4(hm.matrix);
     gl.geometry.computeBoundingBox(); const gs = gl.geometry.boundingBox!.getSize(new V3()).multiply(gl.scale);
@@ -176,9 +177,9 @@ const poseDk = (o: THREE.Object3D, B: Record<string, THREE.Bone>, pose: string, 
     const sides = [new V3(bb.max.x + grad, cy, cz), new V3(bb.min.x - grad, cy, cz)].map((v) => hb.localToWorld(v));
     const W = (n: string) => B[n].getWorldPosition(new V3());
     const toW = (v: THREE.Vector3) => v.clone().transformDirection(o.matrixWorld);
-    const aimW = (nm: string, ch: string, dirW: THREE.Vector3) => {
-      o.updateMatrixWorld(true); const b = B[nm], c = B[ch];
-      const cur = W(ch).sub(W(nm)).normalize(); const dq = new THREE.Quaternion().setFromUnitVectors(cur, dirW.clone().normalize());
+    const aimW = (nm: string, ch: string, dirW: THREE.Vector3, pt?: () => THREE.Vector3) => {
+      o.updateMatrixWorld(true); const b = B[nm];
+      const cur = (pt ? pt() : W(ch)).sub(W(nm)).normalize(); const dq = new THREE.Quaternion().setFromUnitVectors(cur, dirW.clone().normalize());
       const bw = b.getWorldQuaternion(new THREE.Quaternion()); const pw = b.parent!.getWorldQuaternion(new THREE.Quaternion());
       b.quaternion.copy(pw.invert().multiply(dq).multiply(bw));
     };
@@ -186,12 +187,12 @@ const poseDk = (o: THREE.Object3D, B: Record<string, THREE.Bone>, pose: string, 
       if (pose === 'squatHold' && sd === 'r') { aim('upperarm_r', 'lowerarm_r', D(0.55, -0.75, -0.35)); aim('lowerarm_r', 'hand_r', D(0.85, -0.2, 0.45)); continue; }
       o.updateMatrixWorld(true);
       const S = W('upperarm_' + sd); const T = sides.slice().sort((a, b) => a.distanceTo(W('clavicle_' + sd)) - b.distanceTo(W('clavicle_' + sd)))[0];
-      const L1 = W('lowerarm_' + sd).distanceTo(S), gW = gl.position.length() * B['hand_' + sd].getWorldScale(new V3()).y; const L2 = W('hand_' + sd).distanceTo(W('lowerarm_' + sd)) + gW;
+      const L1 = W('lowerarm_' + sd).distanceTo(S), gW = gl.position.length() * B['hand_' + sd].getWorldScale(new V3()).y; const gp = () => glOf(sd)!.getWorldPosition(new V3()); const L2 = onArm ? gp().distanceTo(W('lowerarm_' + sd)) : W('hand_' + sd).distanceTo(W('lowerarm_' + sd)) + gW;
       const dv = T.clone().sub(S); const d = Math.min(dv.length(), (L1 + L2) * 0.995); const dir = dv.normalize();
       const P = toW(D(0.35, -0.85, 0.4 * k)); const pp = P.sub(dir.clone().multiplyScalar(P.dot(dir))).normalize();
       const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d); const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
       const E = S.clone().addScaledVector(dir, a).addScaledVector(pp, h);
-      aimW('upperarm_' + sd, 'lowerarm_' + sd, E.clone().sub(S)); aimW('lowerarm_' + sd, 'hand_' + sd, T.clone().sub(W('lowerarm_' + sd)));
+      aimW('upperarm_' + sd, 'lowerarm_' + sd, E.clone().sub(S)); aimW('lowerarm_' + sd, 'hand_' + sd, T.clone().sub(W('lowerarm_' + sd)), onArm ? gp : undefined);
     }
   }
   // 骨で曲げたあとの体の一番下を、地面（親の y=0）にそろえる
@@ -221,7 +222,7 @@ const makeUmbrella = () => {
   g.position.y = 0; g.traverse((m: any) => { if (m.isMesh) m.castShadow = true; });
   const w = new THREE.Group(); g.position.y = -0.15; w.add(g); return w;
 };
-export const Dentakei: React.FC<{ clip: string; t: number; p: [number, number, number]; ry?: number; s?: number; pose?: string; post?: Post }> = ({ clip, t, p, ry = 0, s = 1, pose, post }) => {
+export const Dentakei: React.FC<{ clip: string; t: number; p: [number, number, number]; ry?: number; s?: number; pose?: string; post?: Post; cuff?: boolean }> = ({ clip, t, p, ry = 0, s = 1, pose, post, cuff }) => {
   const g = useGltf("tk/dentakei.glb");
   const st = useMemo(() => {
     if (!g) return null;
@@ -232,10 +233,15 @@ export const Dentakei: React.FC<{ clip: string; t: number; p: [number, number, n
     mixer.clipAction(c).play();
     mixer.setTime(0); o.updateMatrixWorld(true);
     const bones: Record<string, THREE.Bone> = {}; o.traverse((m: any) => { if (m.isBone) bones[m.name] = m; });
+    // cuff：手袋を袖口の真ん中に付ける。袖は前腕の骨から横に7.65cmずれているので、骨にそって付けると手がずれる。前腕と一緒に動かす
+    if (cuff) for (const [sd, k] of [["l", -1], ["r", 1]] as const) {
+      const gl = bones["hand_" + sd].children.find((c: any) => /glove/.test(c.name)); if (!gl) continue;
+      bones["lowerarm_" + sd].add(gl); gl.position.set(0.0765 * k, 0.385, -0.012); gl.quaternion.identity(); gl.scale.set(0.96, 1, 0.96);
+    }
     const umb = makeUmbrella(); umb.visible = false; o.add(umb);
     const w = new THREE.Group(); w.add(o);
     return { o, w, mixer, dur: c.duration, bones, base: o.position.y, umb };
-  }, [g, clip]);
+  }, [g, clip, cuff]);
   if (st) { st.mixer.setTime(pose ? 0 : t % st.dur); if (pose) poseDk(st.o, st.bones, pose, st.base, st.umb); else { st.o.position.y = st.base; st.umb.visible = false; } }
   if (st && post) { st.w.position.set(...p); st.w.rotation.set(0, ry, 0); st.w.scale.setScalar(s); st.w.updateMatrixWorld(true); post(st.w, st.bones); }
   return st ? <primitive object={st.w} position={p} rotation={[0, ry, 0]} scale={s} /> : null;
