@@ -274,7 +274,7 @@ const Puddles: React.FC<{ t: number; flash: number; far?: boolean }> = ({ t, fla
     <group key={i} position={[q.p[0], 0.036, q.p[1]]} rotation={[0, q.ry, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[q.b * 2.9, q.a * 2.9, 1]}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tx[i % 3]} transparent depthWrite={false} color={new THREE.Color(lit, lit, lit)} /></mesh>
       {Array.from({ length: far ? 12 : 7 }, (_, j) => {
-        const u = t * 1.9 + j * 0.377 + i * 0.21, n = Math.floor(u), k = u - n; const rr = rng(1 + ((n * 131 + j * 977 + i * 3571) % 99991)); for (let z = 0; z < 5; z++) rr(); const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * 0.62;
+        const u = t * 1.9 + j * 0.377 + i * 0.21, n = Math.floor(u), k = u - n; const hs = (v: number) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); }; const a = hs(n * 12.99 + j * 78.23 + i * 37.72 + 1.3) * Math.PI * 2, d = Math.sqrt(hs(n * 39.35 + j * 11.14 + i * 83.16 + 4.7)) * 0.68;
         return <mesh key={j} rotation={[-Math.PI / 2, 0, 0]} position={[Math.cos(a) * d * q.b, 0.004, Math.sin(a) * d * q.a]} scale={0.02 + k * (far ? 0.17 : 0.11)}><ringGeometry args={[far ? 0.74 : 0.84, 1, 24]} /><meshBasicMaterial color="#dfe6ee" transparent opacity={(far ? 0.95 : 0.6) * (1 - k)} depthWrite={false} /></mesh>;
       })}
     </group>))}</group>;
@@ -632,7 +632,7 @@ const SHOTS: Record<string, { pos: [number, number, number]; look: [number, numb
   dkAwayLow: { pos: [-4.3, 1.4, 11.8], look: [-2.9, 1.35, 6.2], fov: 48 },
   pole45: { pos: [2.5, 8.5, 19.5], look: [-5.0, 0.8, 6.8], fov: 68 },
   poleUp: { pos: [-0.9, 1.1, 8.0], look: [-8.76, 8.5, 6.0], fov: 62 },
-  dkCrouch: { pos: [-1.4, 1.2, 9.75], look: [-3.5, 0.62, 7.0], fov: 47 },
+  dkCrouch: { pos: [-1.4, 1.2, 9.75], look: [-3.5, 0.56, 7.0], fov: 50 },
   dkHands: { pos: [-1.85, 1.2, 10.1], look: [-3.6, 0.55, 7.05], fov: 46 },
   dkSideT: { pos: [-0.4, 0.5, 6.0], look: [-3.4, 0.5, 7.0], fov: 40 },
   dkCrouch2: { pos: [-2.0, 1.4, 10.4], look: [-3.66, 0.45, 7.0], fov: 47 },
