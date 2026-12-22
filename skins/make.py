@@ -67,12 +67,12 @@ class Skin:
                     c=[O[yy,x] for yy in (8,15,14) if O[yy,x,0]>200]; k=(y-8)/7; s.A[y,x,:3]=(c[0][:3]*(1-k)+c[1][:3]*k) if len(c)>1 else c[0][:3]
         for y in range(8,16):
             for x in range(56,64):
-                if s.A[y,x,3] and s.A[y,x,0]<150: s.A[y,x]=0
+                if s.A[y,x,3] and (s.A[y,x,0]<150 or (y,x) in ((12,61),(13,61))): s.A[y,x]=0   # 2つの点はリボンの影の残り（鼻に見える）
     def lowribbon(s):                 # 帽子の回：後ろ頭のリボンを、背中の髪へ付けかえる
         s.noribbon(); s.pal.update({'1':'8a0f1c','2':'5e0711'}); s.band('body',1,3,['.'*16+x for x in ['.11..11.','.112211.','.1.22.1.']],flat=True)
     def updo(s):                      # まとめ髪：後ろにおだんご、うなじ
         s.pal.update(h='ffe6b4',H='fff9d6',j='f6c68e',q='e6ab78',R='8a0f1c',r='5e0711')
-        s.noribbon(); s.A[8:16,56:64]=0
+        s.noribbon(); s.A[8:16,56:64]=0; s.A[0:8,48:56]=0
         s.band('head',1,0,['.'*24+x for x in ['.RR..RR.','.RRrrRR.','.RhhhhR.','.hHHhhj.','.hHhhhj.','.jhhhjq.','..jjqq..']],flat=True)
         for x,y,c in ((26,14,'ffd9bd'),(27,14,SK),(28,14,SK),(29,14,'ffd9bd'),(25,15,'ffd9bd'),(26,15,SK),(27,15,SK),(28,15,SK),(29,15,SK),(30,15,'ffd9bd')): s.put(x,y,c)
         s.cap('body',0,'top','s')
@@ -138,7 +138,7 @@ def santa():
     s.lr('l',0,0,['w','w','R','w','R','w','R']+['w','B','B','B','b']); s.lr('l',1,0,['R','R','r','WwWw|WwWw|wWwW|WwWw']); s.lr('l',1,7,['wWwW|wWwW|WwWw|wWwW']); [s.cap(p,0,'bot','b') for p in('rl','ll')]
     s.longhair(over=True); s.lowribbon()
     s.cap('head',1,'top',['RRRRRRRR','RRRRRRRR','RRRRRRRR','RRRRRRRR','RRRRRRRR','RRRRRRRR','RRRRRRRR','RRRRRRRR'])
-    s.band('head',1,0,['R','WwWWwWWw'*4,'wWwwWwwW'*4]); s.band('head',1,3,['.'*16+x+'.'*8 for x in ['.RRRr...','..RRr...','..RWWw..','..WWWWw.','...WWw..']],flat=True)
+    s.band('head',1,0,['R','WwWWwWWw'*4,'wWwwWwwW'*4]); s.band('head',1,1,['.'*16+x+'.'*8 for x in ['.RRRRr..','.RRRRr..','..RRRr..','..RRr...','..WWWw..','..WWWw..']],flat=True)
     return s
 def furisode():
     s=Skin('04_お正月の振袖'); s.pal.update(a='ffffff',b='ffc6d4',y='ffd65a',Y='e8b030',w='fffaf4',W='ffffff',G='3aa37a',z='c01830',l='eef0f6')
@@ -182,7 +182,7 @@ def witch():
     s.lr('l',0,0,['u','u','n','n','u','u','n','n','u','nnnn|nnnn|nnnn|nnnn','nnnn|nyyn|nnnn|nnnn','n']); s.lr('l',1,0,['K','K','K','oKoK|oKoK|oKoK|oKoK','o.o.|o.o.|o.o.|o.o.']); [s.cap(p,0,'bot','n') for p in('rl','ll')]
     s.band('ll',1,0,['....|...o|gooo|o...'.replace('o','O',1),'....|...o|nono|o...','....|...o|oooo|o...','....|...O|nnno|O...'])
     s.longhair(over=True); s.lowribbon()
-    s.cap('head',1,'top',['KKKKKKKK','KUUUUUUK','KUKKKKUK','KUKUUKUK','KUKUUKUK','KUKKKKUK','KUUUUUUK','KKKKKKKK']); s.band('head',1,0,['K','oooooooo|oooyyooo|oooooooo|oooooooo','U']); s.band('head',1,3,['.'*16+x+'.'*8 for x in ['..KKKK..','...KKU..','...KU...','....y...']],flat=True)
+    s.cap('head',1,'top',['KKKKKKKK','KUUUUUUK','KUKKKKUK','KUKUUKUK','KUKUUKUK','KUKKKKUK','KUUUUUUK','KKKKKKKK']); s.band('head',1,0,['K','oooooooo|oooyyooo|oooooooo|oooooooo','U']); s.band('head',1,1,['.'*16+x+'.'*8 for x in ['.KKKKKU.','.KKKKKU.','..KKKU..','..KKKU..','...KU...','...yy...']],flat=True)
     return s
 def pajama():
     s=Skin('08_もこもこパジャマ'); s.pal.update(B='a9d6f7',b='8cc3ee',W='ffffff',w='f1f5fb',P='ffb9c9',p='ff93ab',e='5a4a5a',V='c9b6f2',v='a78fe0',n='6d55a3')
