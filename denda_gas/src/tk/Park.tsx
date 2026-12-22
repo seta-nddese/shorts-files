@@ -267,20 +267,20 @@ const PUDDLES: { p: [number, number]; ry: number; a: number; b: number }[] = [
   { p: onPath(-6.8, -0.6), ry: PATH_RY, a: 1.2, b: 0.38 }, { p: onPath(-13.6, 0.6), ry: PATH_RY, a: 1.4, b: 0.4 },
   { p: [-9.42, 7.4], ry: 0, a: 1.9, b: 0.32 }, { p: [-9.45, -3.4], ry: 0, a: 1.6, b: 0.3 },
 ];
-const Puddles: React.FC<{ t: number; flash: number }> = ({ t, flash }) => {
+const Puddles: React.FC<{ t: number; flash: number; far?: boolean }> = ({ t, flash, far }) => {
   const tx = useMemo(() => [5, 23, 61].map(puddleTex), []);
   const lit = 0.56 + flash * 0.9;
   return <group>{PUDDLES.map((q, i) => (
     <group key={i} position={[q.p[0], 0.036, q.p[1]]} rotation={[0, q.ry, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[q.b * 2.9, q.a * 2.9, 1]}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tx[i % 3]} transparent depthWrite={false} color={new THREE.Color(lit, lit, lit)} /></mesh>
-      {Array.from({ length: 7 }, (_, j) => {
-        const u = t * 1.9 + j * 0.377 + i * 0.21, n = Math.floor(u), k = u - n; const rr = rng(1 + ((n * 131 + j * 977 + i * 3571) % 99991)); rr(); const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * 0.62;
-        return <mesh key={j} rotation={[-Math.PI / 2, 0, 0]} position={[Math.cos(a) * d * q.b, 0.004, Math.sin(a) * d * q.a]} scale={0.02 + k * 0.11}><ringGeometry args={[0.84, 1, 24]} /><meshBasicMaterial color="#dfe6ee" transparent opacity={0.6 * (1 - k)} depthWrite={false} /></mesh>;
+      {Array.from({ length: far ? 12 : 7 }, (_, j) => {
+        const u = t * 1.9 + j * 0.377 + i * 0.21, n = Math.floor(u), k = u - n; const rr = rng(1 + ((n * 131 + j * 977 + i * 3571) % 99991)); for (let z = 0; z < 5; z++) rr(); const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * 0.62;
+        return <mesh key={j} rotation={[-Math.PI / 2, 0, 0]} position={[Math.cos(a) * d * q.b, 0.004, Math.sin(a) * d * q.a]} scale={0.02 + k * (far ? 0.17 : 0.11)}><ringGeometry args={[far ? 0.74 : 0.84, 1, 24]} /><meshBasicMaterial color="#dfe6ee" transparent opacity={(far ? 0.95 : 0.6) * (1 - k)} depthWrite={false} /></mesh>;
       })}
     </group>))}</group>;
 };
 const flat = (x: number, z: number, y: number, ry: number, w: number, d: number, mat: React.ReactNode, key: string) => <mesh key={key} position={[x, y, z]} rotation={[-Math.PI / 2, 0, ry]} receiveShadow><planeGeometry args={[w, d]} />{mat}</mesh>;
-const Ground: React.FC<{ t: number; flash: number }> = ({ t, flash }) => {
+const Ground: React.FC<{ t: number; flash: number; far?: boolean }> = ({ t, flash, far }) => {
   const tex = useMemo(() => { const t = grassTex(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); return t; }, []);
   const soil = useMemo(() => { const x = canvasTex(256, 256, (c) => { const r = rng(9); c.fillStyle = "#6d5c48"; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) { const v = r() * 60 - 30; c.fillStyle = `rgba(${105 + v},${88 + v},${68 + v},0.5)`; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); } }); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(3, 3); return x; }, []);
   const pave = <meshStandardMaterial color="#6b675f" roughness={0.3} metalness={0.15} />;
@@ -302,7 +302,7 @@ const Ground: React.FC<{ t: number; flash: number }> = ({ t, flash }) => {
         {flat(0, 0, 0.028, 0, q.w, q.d, q.soil ? <meshStandardMaterial map={soil} roughness={0.55} /> : pave, "f")}
         {q.soil && ([[q.w, 0.1, 0, q.d / 2], [q.w, 0.1, 0, -q.d / 2], [0.1, q.d, q.w / 2, 0], [0.1, q.d, -q.w / 2, 0]] as number[][]).map(([w, d, x, z], j) => <mesh key={j} position={[x, 0.02, z]} receiveShadow><boxGeometry args={[w, 0.05, d]} /><meshStandardMaterial color="#5a4634" roughness={0.7} /></mesh>)}
       </group>)}
-      <Puddles t={t} flash={flash} />
+      <Puddles t={t} flash={flash} far={far} />
     </group>
   );
 };
@@ -633,12 +633,12 @@ const SHOTS: Record<string, { pos: [number, number, number]; look: [number, numb
   pole45: { pos: [2.5, 8.5, 19.5], look: [-5.0, 0.8, 6.8], fov: 68 },
   poleUp: { pos: [-0.9, 1.1, 8.0], look: [-8.76, 8.5, 6.0], fov: 62 },
   dkCrouch: { pos: [-1.4, 1.2, 9.75], look: [-3.5, 0.62, 7.0], fov: 47 },
-  dkHands: { pos: [-1.9, 1.55, 9.9], look: [-3.62, 0.55, 7.1], fov: 47 },
+  dkHands: { pos: [-1.85, 1.2, 10.1], look: [-3.6, 0.55, 7.05], fov: 46 },
   dkSideT: { pos: [-0.4, 0.5, 6.0], look: [-3.4, 0.5, 7.0], fov: 40 },
   dkCrouch2: { pos: [-2.0, 1.4, 10.4], look: [-3.66, 0.45, 7.0], fov: 47 },
   dkGo: { pos: [-9.2, 1.25, 3.1], look: [-4.6, 1.05, 6.3], fov: 46 },
   cmpL: { pos: [3.0, 1.2, 2.6], look: [0.3, 1.5, 0.6], fov: 46 },
-  cmpL2: { pos: [3.6, 1.5, 0.4], look: [0.5, 0.75, 1.1], fov: 48 },
+  cmpL2: { pos: [3.75, 1.5, 0.66], look: [0.62, 0.75, 1.42], fov: 49 },
   cmpR2: { pos: [-11.55, 1.75, 4.7], look: [-10.55, 1.3, 1.7], fov: 21 },
 };
 
@@ -665,16 +665,18 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
   const arrived = !toTree && shot.startsWith("run") && (f / 30 + runT0) * 3.4 >= RUN_A.distanceTo(RUN_B) + 0.15;
   const running = shot.startsWith("run") && !arrived;
     let S = SHOTS[shot] ?? SHOTS.wide;
-  if (shot === "runFace") S = { pos: [-1.6, 1.3, 5.6], look: [0.86, 1.2, 1.2], fov: 54 };
+  if (shot === "runFace") S = { pos: [-1.6, 1.3, 5.75], look: [1.02, 1.2, 1.2], fov: 57 };
   if (shot === "run") S = { pos: [5.5, 1.3, 8.8], look: [mp.x, 1.0, mp.z], fov: 42 };
-  if (shot === "semi" || shot === "semiWide") { const c = semiPos(); const far = shot === "semi" ? 0.42 : 1.15; const side = new THREE.Vector3(-SEMI_N.z, 0, SEMI_N.x); const cp = c.clone().addScaledVector(SEMI_N, far * 0.85).addScaledVector(side, far * 0.5).add(new THREE.Vector3(0, shot === "semi" ? 0.04 : 0.2, 0)); S = { pos: cp.toArray() as any, look: [c.x, c.y + (shot === "semi" ? 0.005 : -0.1), c.z], fov: shot === "semi" ? 26 : 40 }; }
+  if (shot === "semi" || shot === "semiWide") { const c = semiPos(); const far = shot === "semi" ? 0.42 * (1 - 0.06 * t) : 1.15 * (1 - 0.05 * t); const side = new THREE.Vector3(-SEMI_N.z, 0, SEMI_N.x); const cp = c.clone().addScaledVector(SEMI_N, far * 0.85).addScaledVector(side, far * 0.5).add(new THREE.Vector3(0, shot === "semi" ? 0.04 : 0.2, 0)); S = { pos: cp.toArray() as any, look: [c.x, c.y + (shot === "semi" ? 0.005 : -0.1), c.z], fov: shot === "semi" ? 26 : 40 }; }
+  // 動く物が少ないカットは、ゆっくり寄せて止まって見えないようにする
+  if (shot === "afterRoot" || shot === "after") { const k = (shot === "after" ? 0.035 : 0.08) * t; S = { ...S, pos: S.pos.map((v, i) => v + (S.look[i] - v) * k) as [number, number, number] }; }
   return (
     <ThreeCanvas width={width} height={height} shadows linear={false} dpr={(getInputProps() as any).q ?? 0.7}>
       <Sky flash={Math.max(flash, bolt * 0.6)} />
       <Cam {...S} />
       <hemisphereLight args={["#aeb6c2", "#3a4230", 0.8 + flash * 2]} />
       <directionalLight position={[-8, 14, 6]} intensity={0.9} color="#d7dde6" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
-      <Ground t={t} flash={Math.max(flash, bolt)} />
+      <Ground t={t} flash={Math.max(flash, bolt)} far={shot === "park"} />
       <GrassBlades />
       <Tree p={[0, 0, 0]} seed={5} h={9} />
       <Surroundings glassy={shot === "cmpR2" || shot === "carIn" || shot === "cmpR"} noSign={false} />
@@ -697,8 +699,8 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
       {dk && <Dentakei clip={dk.clip} t={t} p={dk.p.toArray() as any} ry={dk.ry} s={dk.s ?? 1} pose={dk.pose} />}
       {noMan ? null : running ? (
         <Person url="tk/char/Superhero_Male_FullBody.gltf" clip={toTree ? "Walk_Loop" : "Jog_Fwd_Loop"} t={t} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
-      ) : shot.startsWith("after") || (shot.startsWith("cmpL") && f >= 44) ? (
-        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? ((f - 44) / 30) * 1.5 : 99} post={shot.startsWith("after") || f >= 60 ? faint : undefined} p={shot.startsWith("cmpL") && f < 48 ? [0.42, 0, 0.78] : [0.52, 0, 1.06]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
+      ) : shot.startsWith("after") || (shot.startsWith("cmpL") && f >= 48) ? (
+        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? ((f - 44) / 30) * 1.5 : 99} post={shot.startsWith("after") || f >= 60 ? faint : undefined} p={[0.52, 0, 1.06]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : (
         <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Idle_Loop" t={t} p={[0.42, 0, 0.78]} ry={0.35} look={shot === "bust" ? 0 : shot === "shelter" ? 0.9 : arrived ? 0.5 : 1.1} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       )}

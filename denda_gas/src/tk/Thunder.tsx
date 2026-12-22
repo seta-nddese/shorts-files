@@ -83,7 +83,7 @@ export const Check: React.FC<{ text: string; f: number }> = ({ text, f }) => {
 const Timer: React.FC<{ f: number }> = ({ f }) => {
   const m = Math.min(20, Math.floor(interpolate(f, [4, 34], [0, 20], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
   return (
-    <div style={{ position: "absolute", top: 1085, left: 165, width: "100%", textAlign: "center" }}>
+    <div style={{ position: "absolute", top: 1085, left: 205, width: "100%", textAlign: "center" }}>
       <span style={{ display: "inline-block", background: "#101418", border: "6px solid #9fd8ff", borderRadius: 20, padding: "2px 30px", fontFamily: "monospace", fontWeight: 900, fontSize: 96, color: m >= 20 ? "#3ddc6a" : "#9fd8ff" }}>{String(m).padStart(2, "0")}:00</span>
       <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 44, lineHeight: 1.15, color: "#fff", ...stroke(10) }}>雷がやんでから</div>
     </div>
