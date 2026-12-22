@@ -91,12 +91,13 @@ export const Tree: React.FC<{ p?: [number, number, number]; seed?: number; h?: n
       }
       const curve = new THREE.CatmullRomCurve3(pts);
       if (first) { first = false; TRUNK[seed] = curve.getPoints(12).map((v) => v.clone()); }
-      const geo = new THREE.TubeGeometry(curve, 10, rad, 10, false);
+      const trunk = depth === 3 && start.y < 0; const TS = trunk ? 40 : 10, RS = trunk ? 20 : 10;
+      const geo = new THREE.TubeGeometry(curve, TS, rad, RS, false);
       // 先へ行くほど細く
-      const pos = geo.attributes.position as THREE.BufferAttribute; const segs = 11, rs = 11;
+      const pos = geo.attributes.position as THREE.BufferAttribute; const segs = TS + 1, rs = RS + 1;
       for (let i = 0; i < segs; i++) {
-        const k = i / (segs - 1); const c = curve.getPoint(k); const s = 1 - k * 0.55;
-        for (let j = 0; j < rs; j++) { const idx = i * rs + j; const v = new THREE.Vector3().fromBufferAttribute(pos, idx).sub(c).multiplyScalar(s).add(c); pos.setXYZ(idx, v.x, v.y, v.z); }
+        const k = i / (segs - 1); const c = curve.getPoint(k); const s = 1 - k * 0.55; const fl = trunk ? Math.exp(-Math.max(0, c.y) / (h * 0.032)) : 0;
+        for (let j = 0; j < rs; j++) { const idx = i * rs + j; const v = new THREE.Vector3().fromBufferAttribute(pos, idx).sub(c).multiplyScalar(s * (1 + fl * (0.75 + 0.22 * Math.cos((j / RS) * Math.PI * 2 * 5)))).add(c); pos.setXYZ(idx, v.x, v.y, v.z); }
       }
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, bark); m.castShadow = true; m.receiveShadow = true; g.add(m);
@@ -111,8 +112,6 @@ export const Tree: React.FC<{ p?: [number, number, number]; seed?: number; h?: n
     };
     // 幹
     branch(new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0, 1, 0), h * 0.42, h * 0.035, 3);
-    // 根元のふくらみ
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.035, h * 0.06, 0.6, 12), bark); base.position.y = 0.1; base.castShadow = true; g.add(base);
     // 葉
     CANOPY[seed] = Math.max(...tips.map((v) => Math.hypot(v.x, v.z))) + 0.9;
     const per = 34; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 1.1), leafM, tips.length * per);
@@ -135,11 +134,11 @@ export const Tree: React.FC<{ p?: [number, number, number]; seed?: number; h?: n
 };
 
 // 草の葉（カメラの近くだけ）
-const GrassBlades: React.FC<{ n?: number; area?: number }> = ({ n = 45000, area = 16 }) => {
+const GrassBlades: React.FC<{ n?: number; area?: number }> = ({ n = 57000, area = 18 }) => {
   const obj = useMemo(() => {
     const r = rng(21); const pos: number[] = [], col: number[] = [];
     for (let i = 0; i < n; i++) {
-      const x = (r() - 0.5) * area + 2.5, z = (r() - 0.5) * area + 4, h = 0.04 + r() * 0.06, w = 0.008, a = r() * Math.PI;
+      const x = (r() - 0.5) * area + 1.5, z = (r() - 0.5) * area + 5, h = 0.04 + r() * 0.06, w = 0.008, a = r() * Math.PI;
       // 遊歩道（中心 [3,6]、向き0.35、幅2.2）の上には生やさない
       const dx0 = x - 6.57, dz0 = z - 4.7; const across = Math.abs(dx0 * Math.cos(0.35) - dz0 * Math.sin(0.35)); if (across < 1.25 || onHard(x, z)) continue;
       const dx = Math.cos(a) * w, dz = Math.sin(a) * w, bx = (r() - 0.5) * 0.04, bz = (r() - 0.5) * 0.04;
@@ -254,7 +253,7 @@ const Sky: React.FC<{ flash: number }> = ({ flash }) => {
 
 // 水たまり：形はふぞろい、ふちはぼかし、水面は空の色。雨つぶの輪が広がる
 const puddleTex = (seed: number) => canvasTex(256, 256, (c) => {
-  const r = rng(seed); const ph = Array.from({ length: 4 }, () => r() * 6.28), am = [0.2, 0.13, 0.09, 0.07];
+  const r = rng(seed); const ph = Array.from({ length: 4 }, () => r() * 6.28), am = [0.13, 0.09, 0.06, 0.05];
   const blob = (R: number) => { c.beginPath(); for (let i = 0; i <= 90; i++) { const a = (i / 90) * Math.PI * 2; let k = 1; for (let j = 0; j < 4; j++) k += am[j] * Math.sin((j + 2) * a + ph[j]); c.lineTo(128 + Math.cos(a) * R * k, 128 + Math.sin(a) * R * k); } c.closePath(); };
   c.clearRect(0, 0, 256, 256);
   // 影の輪や模様をつけると石に見える。空の色を映した、平らで明るい灰色だけにする
@@ -394,10 +393,10 @@ const makeRestroom = () => {
 const makeBin = () => { const g = new THREE.Group(); cyl(g, M("#3d5a3d", 0.5, 0.4), 0.26, 0.24, 0.85, 0, 0.43, 0, 16); cyl(g, M("#2b2b2b", 0.4, 0.5), 0.28, 0.28, 0.06, 0, 0.88, 0, 16); return g; };
 const makeSign = () => {
   const g = new THREE.Group(); const post = M("#5b4a3a", 0.7, 0);
-  for (const x of [-0.6, 0.6]) box(g, post, 0.1, 1.6, 0.1, x, 0.8, 0);
+  for (const x of [-0.45, 0.45]) box(g, post, 0.08, 1.02, 0.08, x, 0.51, 0);
   const t = canvasTex(512, 256, (c) => { c.fillStyle = "#f1ede2"; c.fillRect(0, 0, 512, 256); c.strokeStyle = "#5b4a3a"; c.lineWidth = 14; c.strokeRect(0, 0, 512, 256); c.fillStyle = "#2c3a2c"; c.font = "bold 76px 'Noto Sans JP', sans-serif"; c.textAlign = "center"; c.fillText("みどり公園", 256, 150); });
-  const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.06), [M("#5b4a3a"), M("#5b4a3a"), M("#5b4a3a"), M("#5b4a3a"), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), M("#5b4a3a")]);
-  b.position.y = 1.35; b.castShadow = true; g.add(b); return g;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.06), [M("#5b4a3a"), M("#5b4a3a"), M("#5b4a3a"), M("#5b4a3a"), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })]);
+  b.position.set(0, 1.35, 0); b.castShadow = true; g.add(b); return g;
 };
 // 低い鉄のさく
 const makeFence = (len: number, gaps: [number, number][] = []) => {
@@ -486,8 +485,8 @@ const Surroundings: React.FC<{ glassy?: boolean; noSign?: boolean }> = ({ glassy
   <group>
     <Road />
     <Curbs />
-    <Car url="tk/cars__NormalCar2.glb" p={[-10.6, 0, 1.5]} ry={0} color="#8c1f24" glass={glassy ? 0.42 : 0.18} tint={glassy ? "#a9c2da" : undefined} />
-    <Car url="tk/cars__SUV.glb" p={[-10.6, 0, -9]} ry={0} color="#2d3a4a" />
+    <Car url="tk/cars__NormalCar2.glb" p={[-10.15, 0, 1.5]} ry={0} color="#8c1f24" glass={glassy ? 0.42 : 0.18} tint={glassy ? "#a9c2da" : undefined} />
+    <Car url="tk/cars__SUV.glb" p={[-10.15, 0, -9]} ry={0} color="#2d3a4a" />
     {/* ベンチ・ごみ箱・街灯は遊歩道にそって、道のほうを向ける */}
     {[-3.0, -6.3].map((al) => { const [x, z] = onPath(al, 1.75); return <Obj key={al} make={makeBench} p={[x, 0, z]} ry={-Math.PI / 2 + PATH_RY} />; })}
     <Obj make={makeBin} p={[onPath(-4.65, 1.75)[0], 0, onPath(-4.65, 1.75)[1]]} />
@@ -506,9 +505,14 @@ const Surroundings: React.FC<{ glassy?: boolean; noSign?: boolean }> = ({ glassy
     {/* 公園のはしの生け垣と、その外の建物 */}
     <Hedge p={[12, 0, -31]} size={[29, 1.3, 1.0]} seed={51} />
     <Hedge p={[27, 0, -4]} size={[1.0, 1.3, 53]} seed={53} />
+    <Hedge p={[2.6, 0, 22.5]} size={[17.8, 1.3, 1.0]} seed={59} />
+    <Hedge p={[20.9, 0, 22.5]} size={[12.6, 1.3, 1.0]} seed={61} />
+    <Obj make={() => makeBuilding(16, 12, 10, 63, "#b4ab9d")} p={[24, 0, 36]} />
+    <Obj make={() => makeBuilding(13, 15, 10, 65, "#a3aab0")} p={[5, 0, 40]} />
+    <Obj make={() => makeBuilding(12, 9, 10, 67, "#bdb3a2")} p={[45, 0, 30]} />
     <Obj make={() => makeBuilding(12, 9, 14, 55, "#b7ad9c")} p={[42, 0, -6]} />
     <Obj make={() => makeBuilding(12, 12, 12, 57, "#aab0b4")} p={[45, 0, 13]} />
-    {!noSign && <Obj make={makeSign} p={[-6.6, 0, 3]} ry={Math.PI / 2} />}
+    {!noSign && <Obj make={makeSign} p={[-6.9, 0, 3.06]} ry={Math.PI / 2} />}
     <Obj make={() => makeBuilding(14, 18, 10, 41, "#b9b3a8")} p={[-27, 0, -8]} />
     <Obj make={() => makeBuilding(10, 24, 10, 43, "#a7acb2")} p={[-26, 0, 12]} />
     <Obj make={() => makeBuilding(18, 14, 10, 45, "#c3bba9")} p={[-6, 0, -58]} />
@@ -531,7 +535,7 @@ const makeCicada = () => {
   for (const x of [-0.0125, 0.0125]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 12, 10), eye); e.position.set(x, 0.029, 0.006); g.add(e); }
   const wt = canvasTex(128, 256, (c) => {
     const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(70,48,30,0.95)"); gr.addColorStop(1, "rgba(110,80,50,0.85)"); c.fillStyle = gr;
-    c.beginPath(); c.moveTo(20, 0); c.quadraticCurveTo(128, 60, 100, 256); c.quadraticCurveTo(40, 220, 10, 30); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(20, 0); c.quadraticCurveTo(128, 60, 100, 256); c.quadraticCurveTo(40, 220, 10, 30); c.closePath(); c.fill(); c.clip();
     c.strokeStyle = "rgba(30,20,12,0.9)"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(18, 10); c.quadraticCurveTo(60 + i * 8, 120, 30 + i * 13, 250); c.stroke(); }
     for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(15, 60 + i * 40); c.lineTo(110, 70 + i * 40); c.stroke(); }
   });
@@ -542,8 +546,8 @@ const makeCicada = () => {
   }
   const lm = new THREE.MeshStandardMaterial({ color: "#3a2a1c", roughness: 0.5 });
   for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0009, 0.012, 5), lm);
-    l.position.set(sd * 0.01, 0.016 - i * 0.008, -0.006); l.rotation.set(0.9, 0, sd * (1.1 - i * 0.25)); g.add(l);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0008, 0.02, 5), lm);
+    l.position.set(sd * 0.0165, 0.016 - i * 0.008, 0.003); l.rotation.set(0.35, 0, sd * (1.1 - i * 0.25)); g.add(l);
   }
   g.traverse((m: any) => { if (m.isMesh) m.castShadow = true; });
   return g;
@@ -595,7 +599,7 @@ const dkFor = (shot: string, t: number): { clip: string; p: THREE.Vector3; ry: n
   const F = new THREE.Vector3(2.2, 0, 3.2);
   if (shot === "dkFace" || shot === "dkFace2") return { clip: "Idle_Talking_Loop", p: F, ry: faceTo(F, new THREE.Vector3(3.0, 0, 6.0)) };
   if (shot === "dkWalk" || shot === "dkWalk2") { if (shot === "dkWalk2") t += 1.03; const a = new THREE.Vector3(-5.0, 0, 1.5), b = new THREE.Vector3(-8.2, 0, 1.8); return { clip: "Walk_Loop", p: walkAt(a, b, t), ry: faceTo(a, b) }; }
-  if (shot === "carIn" || shot === "carDoor" || shot === "cmpR" || shot === "cmpR2") return { clip: "Driving_Loop", p: new THREE.Vector3(-11.02, 0.05, 1.7), ry: Math.PI, s: 0.78 };
+  if (shot === "carIn" || shot === "carDoor" || shot === "cmpR" || shot === "cmpR2") return { clip: "Driving_Loop", p: new THREE.Vector3(-10.57, 0.05, 1.7), ry: Math.PI, s: 0.78 };
   if (shot === "dkAway" || shot === "dkAwayLow") { const a = new THREE.Vector3(-1.2, 0, 2.6); const tt = shot === "dkAwayLow" ? t + 1.9 : t; return { clip: "Walk_Loop", p: walkAt(a, DK_C, tt), ry: faceTo(a, DK_C) }; }
   if (["pole45", "poleUp", "dkCrouch", "dkHands", "dkCrouch2", "dkSideT"].includes(shot)) return { clip: "Idle_Loop", pose: "squat", p: DK_C, ry: faceTo(DK_C, new THREE.Vector3(-1.4, 0, 9.6)) };
   if (shot === "dkGo") { const b = new THREE.Vector3(-8.0, 0, 4.6); return { clip: "Walk_Loop", p: walkAt(DK_C, b, t), ry: faceTo(DK_C, b) }; }
@@ -614,28 +618,28 @@ const SHOTS: Record<string, { pos: [number, number, number]; look: [number, numb
   strikeMan: { pos: [-6.2, 0.9, 3.9], look: [0.3, 3.3, 0.5], fov: 66 },
   strikeClose: { pos: [-2.34, 1.4, 1.94], look: [0.32, 1.7, 0.55], fov: 52 },
   shelter: { pos: [3.0, 1.2, 2.6], look: [0.3, 1.5, 0.6], fov: 46 },
-  afterRoot: { pos: [2.9, 1.4, 0.5], look: [0.8, 0.15, 1.6], fov: 48 },
+  afterRoot: { pos: [3.0, 1.4, 0.88], look: [0.9, 0.15, 1.98], fov: 48 },
   after: { pos: [-6.2, 0.9, 3.9], look: [0.3, 3.3, 0.5], fov: 66 },
   upface: { pos: [1.15, 1.45, 2.6], look: [0.55, 1.5, 1.2], fov: 40 },
   dkFace: { pos: [3.0, 1.95, 6.0], look: [2.2, 1.75, 3.2], fov: 36 },
   dkFace2: { pos: [0.6, 0.9, 5.4], look: [2.2, 1.9, 3.2], fov: 46 },
   dkWalk: { pos: [-15.5, 2.6, 4.6], look: [-6.0, 1.0, 1.6], fov: 34 },
   dkWalk2: { pos: [-14.6, 4.4, 1.3], look: [-7.6, 1.0, 1.8], fov: 38 },
-  carDoor: { pos: [-11.0, 1.95, 4.2], look: [-11.02, 1.25, 1.6], fov: 52 },
-  carIn: { pos: [-11.7, 1.9, 5.6], look: [-11.0, 1.0, 1.7], fov: 40 },
-  cmpR: { pos: [-12.0, 2.0, 4.7], look: [-11.0, 0.95, 1.7], fov: 44 },
+  carDoor: { pos: [-10.55, 1.95, 4.2], look: [-10.57, 1.25, 1.6], fov: 52 },
+  carIn: { pos: [-11.25, 1.9, 5.6], look: [-10.55, 1.0, 1.7], fov: 40 },
+  cmpR: { pos: [-11.55, 2.0, 4.7], look: [-10.55, 0.95, 1.7], fov: 44 },
   dkAway: { pos: [5.5, 8.5, 12], look: [-1.2, 0.3, 3.6], fov: 52 },
   dkAwayLow: { pos: [-4.3, 1.4, 11.8], look: [-2.9, 1.35, 6.2], fov: 48 },
   pole45: { pos: [2.5, 8.5, 19.5], look: [-5.0, 0.8, 6.8], fov: 68 },
   poleUp: { pos: [-0.9, 1.1, 8.0], look: [-8.76, 8.5, 6.0], fov: 62 },
-  dkCrouch: { pos: [-1.6, 1.0, 9.4], look: [-3.4, 0.95, 7.0], fov: 45 },
-  dkHands: { pos: [-1.75, 1.45, 9.9], look: [-3.25, 0.62, 7.1], fov: 46 },
+  dkCrouch: { pos: [-1.4, 1.2, 9.75], look: [-3.5, 0.62, 7.0], fov: 47 },
+  dkHands: { pos: [-1.9, 1.55, 9.9], look: [-3.62, 0.55, 7.1], fov: 47 },
   dkSideT: { pos: [-0.4, 0.5, 6.0], look: [-3.4, 0.5, 7.0], fov: 40 },
-  dkCrouch2: { pos: [-2.0, 1.4, 10.4], look: [-3.4, 0.7, 7.0], fov: 46 },
+  dkCrouch2: { pos: [-2.0, 1.4, 10.4], look: [-3.66, 0.45, 7.0], fov: 47 },
   dkGo: { pos: [-9.2, 1.25, 3.1], look: [-4.6, 1.05, 6.3], fov: 46 },
   cmpL: { pos: [3.0, 1.2, 2.6], look: [0.3, 1.5, 0.6], fov: 46 },
   cmpL2: { pos: [3.6, 1.5, 0.4], look: [0.5, 0.75, 1.1], fov: 48 },
-  cmpR2: { pos: [-12.0, 1.75, 4.7], look: [-11.0, 1.3, 1.7], fov: 21 },
+  cmpR2: { pos: [-11.55, 1.75, 4.7], look: [-10.55, 1.3, 1.7], fov: 21 },
 };
 
 // たたんだ傘（長さ約85cm。x の向きに寝かせる。ひだ・とめひも・石づき・曲がった持ち手）
@@ -656,12 +660,12 @@ const RUN_RY = Math.atan2(RUN_B.x - RUN_A.x, RUN_B.z - RUN_A.z);
 export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash?: number; runT0?: number; width?: number; height?: number }> = ({ shot, f, bolt = 0, flash = 0, runT0 = 0, width = 1080, height = 1920 }) => {
   const t = f / 30;
   const dk = dkFor(shot, t); const noMan = DK_SHOTS.includes(shot) || shot.startsWith("semi");
-  const arrived = shot.startsWith("run") && (f / 30 + runT0) * 3.4 >= RUN_A.distanceTo(RUN_B) + 0.15;
+  const toTree = shot === "runFace";
+  const mp = toTree ? RUN_B.clone().addScaledVector(RUN_B.clone().sub(RUN_A).normalize(), -Math.max(0, 2.15 - 1.27 * t)) : runPos(t + runT0);
+  const arrived = !toTree && shot.startsWith("run") && (f / 30 + runT0) * 3.4 >= RUN_A.distanceTo(RUN_B) + 0.15;
   const running = shot.startsWith("run") && !arrived;
-  const mp = runPos(t + runT0);
-  let S = SHOTS[shot] ?? SHOTS.wide;
-  const dir = RUN_B.clone().sub(RUN_A).normalize(), nrm = new THREE.Vector3(-dir.z, 0, dir.x); if (nrm.z < 0) nrm.negate();
-  if (shot === "runFace") { const c = mp.clone().addScaledVector(dir, 3.2).addScaledVector(nrm, 2.6); S = { pos: [c.x, 1.3, c.z], look: [mp.x, 1.0, mp.z], fov: 40 }; }
+    let S = SHOTS[shot] ?? SHOTS.wide;
+  if (shot === "runFace") S = { pos: [-1.6, 1.3, 5.6], look: [0.86, 1.2, 1.2], fov: 54 };
   if (shot === "run") S = { pos: [5.5, 1.3, 8.8], look: [mp.x, 1.0, mp.z], fov: 42 };
   if (shot === "semi" || shot === "semiWide") { const c = semiPos(); const far = shot === "semi" ? 0.42 : 1.15; const side = new THREE.Vector3(-SEMI_N.z, 0, SEMI_N.x); const cp = c.clone().addScaledVector(SEMI_N, far * 0.85).addScaledVector(side, far * 0.5).add(new THREE.Vector3(0, shot === "semi" ? 0.04 : 0.2, 0)); S = { pos: cp.toArray() as any, look: [c.x, c.y + (shot === "semi" ? 0.005 : -0.1), c.z], fov: shot === "semi" ? 26 : 40 }; }
   return (
@@ -673,8 +677,8 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
       <Ground t={t} flash={Math.max(flash, bolt)} />
       <GrassBlades />
       <Tree p={[0, 0, 0]} seed={5} h={9} />
-      <Surroundings glassy={shot === "cmpR2" || shot === "carIn" || shot === "cmpR"} noSign={shot === "dkWalk" || shot === "dkWalk2"} />
-      {shot === "carDoor" && <mesh position={[-11.02, 0.98, 2.12]} rotation={[-0.45, 0, 0]}><torusGeometry args={[0.17, 0.025, 12, 40]} /><meshStandardMaterial color="#1b1b1b" roughness={0.5} /></mesh>}
+      <Surroundings glassy={shot === "cmpR2" || shot === "carIn" || shot === "cmpR"} noSign={false} />
+      {shot === "carDoor" && <mesh position={[-10.57, 0.98, 2.12]} rotation={[-0.45, 0, 0]}><torusGeometry args={[0.17, 0.025, 12, 40]} /><meshStandardMaterial color="#1b1b1b" roughness={0.5} /></mesh>}
       <Tree p={[-5, 0, -17]} seed={8} h={10} far />
       <Tree p={[14, 0, -24]} seed={13} h={11} far />
       <Tree p={[16, 0, 4]} seed={17} h={9} far />
@@ -689,12 +693,12 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
       {(shot === "dkAway" || shot === "dkAwayLow") && <TreeRing />}
       {["pole45", "poleUp"].includes(shot) && <PoleZone />}
       {shot === "carIn" && <Bolt from={[-55, 75, -18]} to={[-46, 0, -9]} seed={21} rad={0.07} depth={2} on={bolt} />}
-      {shot === "dkHands" && <Obj make={makeUmb} p={[-2.98, 0.085, 7.58]} ry={0.62} />}
+      {["pole45", "poleUp", "dkCrouch", "dkHands", "dkCrouch2", "dkSideT"].includes(shot) && <Obj make={makeUmb} p={[-3.96, 0.085, 7.22]} ry={-0.2} />}
       {dk && <Dentakei clip={dk.clip} t={t} p={dk.p.toArray() as any} ry={dk.ry} s={dk.s ?? 1} pose={dk.pose} />}
       {noMan ? null : running ? (
-        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Jog_Fwd_Loop" t={t} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
+        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip={toTree ? "Walk_Loop" : "Jog_Fwd_Loop"} t={t} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : shot.startsWith("after") || (shot.startsWith("cmpL") && f >= 44) ? (
-        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? ((f - 44) / 30) * 1.5 : 99} post={shot.startsWith("after") || f >= 60 ? faint : undefined} p={[0.42, 0, 0.78]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
+        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? ((f - 44) / 30) * 1.5 : 99} post={shot.startsWith("after") || f >= 60 ? faint : undefined} p={shot.startsWith("cmpL") && f < 48 ? [0.42, 0, 0.78] : [0.52, 0, 1.06]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : (
         <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Idle_Loop" t={t} p={[0.42, 0, 0.78]} ry={0.35} look={shot === "bust" ? 0 : shot === "shelter" ? 0.9 : arrived ? 0.5 : 1.1} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       )}
