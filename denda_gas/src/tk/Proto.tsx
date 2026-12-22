@@ -15,7 +15,7 @@ const fcache: Record<string, Promise<THREE.Group>> = {};
 const loadFbx = (url: string) => (fcache[url] ??= new FBXLoader().loadAsync(staticFile(url)));
 const useFbx = (url?: string) => {
   const [g, setG] = useState<THREE.Group | null>(null);
-  const [h] = useState(() => (url ? delayRender("fbx " + url, { timeoutInMilliseconds: 120000 }) : null));
+  const [h] = useState(() => (url ? delayRender("fbx " + url, { timeoutInMilliseconds: 400000 }) : null));
   useEffect(() => { if (url) loadFbx(url).then((x) => { setG(x); continueRender(h!); }); }, [url, h]);
   return g;
 };
@@ -26,7 +26,7 @@ const load = (url: string) => (cache[url] ??= new GLTFLoader().loadAsync(staticF
 
 export const useGltf = (url: string) => {
   const [g, setG] = useState<G | null>(null);
-  const [h] = useState(() => delayRender("gltf " + url, { timeoutInMilliseconds: 120000 }));
+  const [h] = useState(() => delayRender("gltf " + url, { timeoutInMilliseconds: 400000 }));
   useEffect(() => { load(url).then((x) => { setG(x); continueRender(h); }); }, [url, h]);
   return g;
 };
