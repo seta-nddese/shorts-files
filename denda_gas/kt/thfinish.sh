@@ -1,8 +1,8 @@
 #!/bin/bash
-# 雷の仕上げ：thfinish.sh 書き出しフォルダ 版の名前。音は前の版（全部版2）のものをそのまま使う
-D=$1; N=$2; R=/home/user/shorts-files/reports; O="$R/電田計_雷_$N.mp4"; cd $D
+# 雷の仕上げ：thfinish.sh 書き出しフォルダ 版の名前。音は3番目に書いた版（なければ全部版4）のものをそのまま使う
+D=$1; N=$2; A=${3:-全部版4}; R=/home/user/shorts-files/reports; O="$R/電田計_雷_$N.mp4"; cd $D
 ls p_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > l.txt; ffmpeg -y -loglevel error -f concat -safe 0 -i l.txt -c copy v.mp4
-ffmpeg -y -loglevel error -i v.mp4 -i "$R/電田計_雷_全部版2.mp4" -map 0:v -map 1:a -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart "$O"
+ffmpeg -y -loglevel error -i v.mp4 -i "$R/電田計_雷_$A.mp4" -map 0:v -map 1:a -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart "$O"
 ffprobe -v error -count_packets -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_packets,duration -of csv=p=0 "$O"; ls -la "$O"
 (echo "[黒い所・止まった所]"; ffmpeg -hide_banner -i "$O" -vf "blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.0005:d=0.7" -an -f null - 2>&1 | grep -oE "black_start.*|freeze_(start|duration).*") &
 ffmpeg -hide_banner -i "$O" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2 &
