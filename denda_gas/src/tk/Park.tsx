@@ -269,11 +269,11 @@ const PUDDLES: { p: [number, number]; ry: number; a: number; b: number }[] = [
 ];
 const Puddles: React.FC<{ t: number; flash: number; far?: boolean }> = ({ t, flash, far }) => {
   const tx = useMemo(() => [5, 23, 61].map(puddleTex), []);
-  const lit = 0.56 + flash * 0.9;
+  const lit = (far ? 0.47 : 0.56) + flash * 0.9;
   return <group>{PUDDLES.map((q, i) => (
     <group key={i} position={[q.p[0], 0.036, q.p[1]]} rotation={[0, q.ry, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[q.b * 2.9, q.a * 2.9, 1]}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={tx[i % 3]} transparent depthWrite={false} color={new THREE.Color(lit, lit, lit)} /></mesh>
-      {Array.from({ length: far ? 12 : 7 }, (_, j) => {
+      {Array.from({ length: far ? 4 : 7 }, (_, j) => {
         const u = t * 1.9 + j * 0.377 + i * 0.21, n = Math.floor(u), k = u - n; const hs = (v: number) => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); }; const a = hs(n * 12.99 + j * 78.23 + i * 37.72 + 1.3) * Math.PI * 2, d = Math.sqrt(hs(n * 39.35 + j * 11.14 + i * 83.16 + 4.7)) * 0.68;
         return <mesh key={j} rotation={[-Math.PI / 2, 0, 0]} position={[Math.cos(a) * d * q.b, 0.004, Math.sin(a) * d * q.a]} scale={0.02 + k * (far ? 0.17 : 0.11)}><ringGeometry args={[far ? 0.74 : 0.84, 1, 24]} /><meshBasicMaterial color="#dfe6ee" transparent opacity={(far ? 0.95 : 0.6) * (1 - k)} depthWrite={false} /></mesh>;
       })}
@@ -618,13 +618,13 @@ const SHOTS: Record<string, { pos: [number, number, number]; look: [number, numb
   strikeMan: { pos: [-6.2, 0.9, 3.9], look: [0.3, 3.3, 0.5], fov: 66 },
   strikeClose: { pos: [-2.34, 1.4, 1.94], look: [0.32, 1.7, 0.55], fov: 52 },
   shelter: { pos: [3.0, 1.2, 2.6], look: [0.3, 1.5, 0.6], fov: 46 },
-  afterRoot: { pos: [3.0, 1.4, 0.88], look: [0.9, 0.15, 1.98], fov: 48 },
+  afterRoot: { pos: [3.05, 1.42, 1.12], look: [0.9, 0.15, 2.22], fov: 50 },
   after: { pos: [-6.2, 0.9, 3.9], look: [0.3, 3.3, 0.5], fov: 66 },
   upface: { pos: [1.15, 1.45, 2.6], look: [0.55, 1.5, 1.2], fov: 40 },
   dkFace: { pos: [3.0, 1.95, 6.0], look: [2.2, 1.75, 3.2], fov: 36 },
   dkFace2: { pos: [0.6, 0.9, 5.4], look: [2.2, 1.9, 3.2], fov: 46 },
-  dkWalk: { pos: [-15.5, 2.6, 4.6], look: [-6.0, 1.0, 1.6], fov: 34 },
-  dkWalk2: { pos: [-14.6, 4.4, 1.3], look: [-7.6, 1.0, 1.8], fov: 38 },
+  dkWalk: { pos: [-15.5, 2.6, 4.3], look: [-6.0, 1.0, 2.15], fov: 39 },
+  dkWalk2: { pos: [-14.6, 4.4, 1.6], look: [-7.6, 1.0, 2.22], fov: 45 },
   carDoor: { pos: [-10.55, 1.95, 4.2], look: [-10.57, 1.25, 1.6], fov: 52 },
   carIn: { pos: [-11.25, 1.9, 5.6], look: [-10.55, 1.0, 1.7], fov: 40 },
   cmpR: { pos: [-11.55, 2.0, 4.7], look: [-10.55, 0.95, 1.7], fov: 44 },
@@ -655,21 +655,24 @@ const RUN_A = new THREE.Vector3(7.8, 0, 3.6), RUN_B = new THREE.Vector3(0.42, 0,
 export const runPos = (t: number) => { const L = RUN_A.distanceTo(RUN_B); const k = Math.min(1, (t * 3.4) / L); return RUN_A.clone().lerp(RUN_B, k); };
 const faint = (o: THREE.Object3D, B: Record<string, THREE.Bone>) => { for (const [n, a] of [["neck_01", 0.3], ["Head", 0.75]] as [string, number][]) { const b = B[n]; if (!b) continue; const q0: THREE.Quaternion = (b.userData.q0 ??= b.quaternion.clone()); if (b.userData.q1 && b.quaternion.angleTo(b.userData.q1) < 1e-4) b.quaternion.copy(q0); else b.userData.q0 = b.quaternion.clone(); b.rotateY(FAINT * a); b.userData.q1 = b.quaternion.clone(); } };
 const FAINT = 1;
+// 雨の中を急ぐ：背中を前へたおし、首をすくめる
+const hurry = (o: THREE.Object3D, B: Record<string, THREE.Bone>) => { for (const [n, a] of [["spine_01", 0.16], ["spine_02", 0.14], ["neck_01", 0.12]] as [string, number][]) { const b = B[n]; if (!b) continue; const q0: THREE.Quaternion = (b.userData.h0 ??= b.quaternion.clone()); if (b.userData.h1 && b.quaternion.angleTo(b.userData.h1) < 1e-4) b.quaternion.copy(q0); else b.userData.h0 = b.quaternion.clone(); b.rotateX(a); b.userData.h1 = b.quaternion.clone(); } };
 const RUN_RY = Math.atan2(RUN_B.x - RUN_A.x, RUN_B.z - RUN_A.z);
 
 export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash?: number; runT0?: number; width?: number; height?: number }> = ({ shot, f, bolt = 0, flash = 0, runT0 = 0, width = 1080, height = 1920 }) => {
   const t = f / 30;
   const dk = dkFor(shot, t); const noMan = DK_SHOTS.includes(shot) || shot.startsWith("semi");
   const toTree = shot === "runFace";
-  const mp = toTree ? RUN_B.clone().addScaledVector(RUN_B.clone().sub(RUN_A).normalize(), -Math.max(0, 2.15 - 1.27 * t)) : runPos(t + runT0);
+  const mp = toTree ? RUN_B.clone().addScaledVector(RUN_B.clone().sub(RUN_A).normalize(), -Math.max(0, 2.8 - 1.65 * t)) : runPos(t + runT0);
   const arrived = !toTree && shot.startsWith("run") && (f / 30 + runT0) * 3.4 >= RUN_A.distanceTo(RUN_B) + 0.15;
   const running = shot.startsWith("run") && !arrived;
     let S = SHOTS[shot] ?? SHOTS.wide;
-  if (shot === "runFace") S = { pos: [-1.6, 1.3, 5.75], look: [1.02, 1.2, 1.2], fov: 57 };
+  if (shot === "runFace") S = { pos: [-1.7, 1.3, 6.1], look: [1.36, 1.2, 1.4], fov: 58 };
   if (shot === "run") S = { pos: [5.5, 1.3, 8.8], look: [mp.x, 1.0, mp.z], fov: 42 };
   if (shot === "semi" || shot === "semiWide") { const c = semiPos(); const far = shot === "semi" ? 0.42 * (1 - 0.06 * t) : 1.15 * (1 - 0.05 * t); const side = new THREE.Vector3(-SEMI_N.z, 0, SEMI_N.x); const cp = c.clone().addScaledVector(SEMI_N, far * 0.85).addScaledVector(side, far * 0.5).add(new THREE.Vector3(0, shot === "semi" ? 0.04 : 0.2, 0)); S = { pos: cp.toArray() as any, look: [c.x, c.y + (shot === "semi" ? 0.005 : -0.1), c.z], fov: shot === "semi" ? 26 : 40 }; }
   // 動く物が少ないカットは、ゆっくり寄せて止まって見えないようにする
-  if (shot === "afterRoot" || shot === "after") { const k = (shot === "after" ? 0.035 : 0.08) * t; S = { ...S, pos: S.pos.map((v, i) => v + (S.look[i] - v) * k) as [number, number, number] }; }
+  if (shot === "cmpL2") { const k = 0.0022 * Math.max(0, f - 48); S = { ...S, pos: S.pos.map((v, i) => v + (S.look[i] - v) * k) as [number, number, number] }; }
+  if (shot === "afterRoot" || shot === "after") { const k = (shot === "after" ? 0.035 : 0.05) * t; S = { ...S, pos: S.pos.map((v, i) => v + (S.look[i] - v) * k) as [number, number, number] }; }
   return (
     <ThreeCanvas width={width} height={height} shadows linear={false} dpr={(getInputProps() as any).q ?? 0.7}>
       <Sky flash={Math.max(flash, bolt * 0.6)} />
@@ -698,9 +701,9 @@ export const ParkScene: React.FC<{ shot: string; f: number; bolt?: number; flash
       {["pole45", "poleUp", "dkCrouch", "dkHands", "dkCrouch2", "dkSideT"].includes(shot) && <Obj make={makeUmb} p={[-3.96, 0.085, 7.22]} ry={-0.2} />}
       {dk && <Dentakei clip={dk.clip} t={t} p={dk.p.toArray() as any} ry={dk.ry} s={dk.s ?? 1} pose={dk.pose} />}
       {noMan ? null : running ? (
-        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip={toTree ? "Walk_Loop" : "Jog_Fwd_Loop"} t={t} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
+        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip={toTree ? "Walk_Loop" : "Jog_Fwd_Loop"} t={toTree ? t * 1.3 : t} post={toTree ? hurry : undefined} p={[mp.x, 0, mp.z]} ry={RUN_RY} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : shot.startsWith("after") || (shot.startsWith("cmpL") && f >= 48) ? (
-        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? ((f - 44) / 30) * 1.5 : 99} post={shot.startsWith("after") || f >= 60 ? faint : undefined} p={[0.52, 0, 1.06]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
+        <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Death01" t={shot.startsWith("cmpL") ? 0.9 + Math.max(0, f - 48) * 0.036 : 99} post={faint} p={[0.52, 0, 1.06]} ry={0.35 + Math.PI} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       ) : (
         <Person url="tk/char/Superhero_Male_FullBody.gltf" clip="Idle_Loop" t={t} p={[0.42, 0, 0.78]} ry={0.35} look={shot === "bust" ? 0 : shot === "shelter" ? 0.9 : arrived ? 0.5 : 1.1} hair="#1d1a18" hairUrl="tk/hair/Hair_SimpleParted.fbx" outfit={SUIT} slim />
       )}

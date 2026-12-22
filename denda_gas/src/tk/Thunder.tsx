@@ -131,7 +131,7 @@ const Scene: React.FC<{ sc: any }> = ({ sc }) => {
     <AbsoluteFill style={{ background: "#000" }}>
       {sc.cmp && f >= 48 && (
         <AbsoluteFill style={{ flexDirection: "column" }}>
-          <div style={{ width: 1080, height: 960, overflow: "hidden", position: "relative" }}><ParkScene shot="cmpL2" f={f} width={1080} height={960} /></div>
+          <div style={{ width: 1080, height: 960, overflow: "hidden", position: "relative" }}><ParkScene shot="cmpL2" f={f} width={1080} height={960} flash={[1, 1, 0.6, 0.3, 0.12][f - 48] ?? 0} /><div style={{ position: "absolute", inset: 0, background: "#eef2ff", opacity: [0.6, 0.4, 0.2, 0.08][f - 48] ?? 0 }} /></div>
           <div style={{ width: 1080, height: 960, overflow: "hidden", position: "relative" }}><ParkScene shot="cmpR2" f={f} width={1080} height={960} /></div>
           <div style={{ position: "absolute", left: 0, top: 954, width: 1080, height: 12, background: "#fff" }} />
           <div style={{ position: "absolute", left: 40, top: 40, fontFamily: FONT, fontWeight: 900, fontSize: 76, color: "#fff", ...stroke(14) }}><span style={{ color: "#ff3b2f" }}>✕</span> 木の下</div>
