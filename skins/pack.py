@@ -9,7 +9,7 @@ U=lambda s:str(uuid.uuid5(uuid.NAMESPACE_URL,'kisekae-skins/'+s)); V=[1,0,0]    
 man={"format_version":1,"header":{"name":"着せかえスキンパック","description":"制服の女の子の着せかえ 9着","uuid":U('header'),"version":V},"modules":[{"type":"skin_pack","uuid":U('module'),"version":V}]}
 sk={"serialize_name":K,"localization_name":K,"skins":[{"localization_name":k,"geometry":"geometry.humanoid.customSlim","texture":k+".png","type":"free"} for _,k,_,_ in L]}
 lang=lambda i,t:'\n'.join([f'skinpack.{K}={t}']+[f'skin.{K}.{x[1]}={x[i]}' for x in L])+'\n'
-out=f'{H}/着せかえスキンパック.mcpack'
+out=f'{H}/kisekae_skins.mcpack'
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('manifest.json',json.dumps(man,ensure_ascii=False,indent=2)); z.writestr('skins.json',json.dumps(sk,indent=2))
     z.writestr('texts/en_US.lang',lang(3,'Dress-Up Skin Pack')); z.writestr('texts/ja_JP.lang',lang(2,'着せかえスキンパック')); z.writestr('texts/languages.json',json.dumps(["en_US","ja_JP"]))
