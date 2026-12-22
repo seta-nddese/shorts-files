@@ -255,7 +255,7 @@ export const SHOTS: Record<string, Shot> = {
   stove: { pos: [0.1, 1.2, -0.9], look: [0.52, 0.8, -1.65], fov: 40 },
   winIn: { pos: [-1.45, 1.62, -1.32], look: [-1.82, 1.66, 0.1], fov: 67 },
   winOut: { pos: [-4.4, 1.62, 0.95], look: [-1.9, 1.62, 0.36], fov: 42 },
-  valve: { pos: [-0.4, 1.66, -0.4], look: [1.26, 1.48, -1.62], fov: 55 },
+  valve: { pos: [-0.4, 1.66, -0.4], look: [1.26, 1.49, -1.62], fov: 63 },
   valveIn: { pos: [0.75, 1.2, -1.28], look: [1.08, 1.03, -1.9], fov: 44 },
   exit: { pos: [6.0, 1.5, 2.3], look: [3.0, 1.34, 0.9], fov: 47 },
   phone: { pos: [6.9, 1.45, 3.0], look: [4.65, 1.5, 1.35], fov: 46 },
@@ -319,7 +319,7 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
   else if (shot.startsWith("dkNo")) dk = D("Idle_Loop", t, [1.72, 0, -1.3], Math.atan2(-0.85, 0.5), batsu);
   else if (shot === "winIn") dk = D("Idle_Loop", t, [-1.5, 0, 0.3], Math.atan2(-0.75, -0.66), (o, B) => { reach(o, B, "l", v(X0 + 0.13, 1.42, 0.7 - win * 0.66), v(0.3, -1, 0.3), v(-1, 0.25, 0).normalize()); });
   else if (shot === "winOut") dk = D("Idle_Loop", t, [-1.6, 0, 0.4], -R / 2, (o, B) => { const z = 0.72 - win * 0.7; reach(o, B, "r", v(X0 + 0.12, 1.45, z), v(0.2, -1, 0), v(-1, 0.3, 0).normalize()); reach(o, B, "l", v(X0 + 0.12, 1.25, z - 0.05), v(0.2, -1, 0), v(-1, 0.3, 0).normalize()); });
-  else if (shot === "valve" || shot === "valveIn") dk = D("Idle_Loop", t, [1.46, 0, -1.5], Math.atan2(-0.8, -0.35), (o, B) => { B["spine_01"].rotateX(0.2); B["spine_02"].rotateX(0.16); const a = -valve * R / 2; reach(o, B, "r", v(VALVE[0] + 0.1 - 0.07 * Math.sin(-a), VALVE[1] - 0.07 + 0.05 * Math.sin(-a), VALVE[2] + 0.17), v(0.3, -1, 0.5), v(-0.75, -0.1, -0.5).normalize(), shot === "valve" ? ease(t / 0.4) : 1); });
+  else if (shot === "valve" || shot === "valveIn") dk = D("Idle_Loop", t, shot === "valve" ? [1.5, 0, -1.42] : [1.46, 0, -1.5], shot === "valve" ? Math.atan2(-0.8, 0.32) : Math.atan2(-0.8, -0.35), (o, B) => { const bow = shot === "valve" ? 0.35 : 1; B["spine_01"].rotateX(0.2 * bow); B["spine_02"].rotateX(0.16 * bow); const a = -valve * R / 2; reach(o, B, "r", v(VALVE[0] + 0.1 - 0.07 * Math.sin(-a), VALVE[1] - 0.07 + 0.05 * Math.sin(-a), VALVE[2] + 0.17), v(0.3, -1, 0.5), v(-0.75, -0.1, -0.5).normalize(), shot === "valve" ? ease(t / 0.4) : 1); });
   else if (shot === "doorOpen") dk = D("Idle_Loop", t, [1.75 + door * 0.35, 0, 0.86], R / 2 - 0.12, (o, B) => { reach(o, B, "l", v(2.06 + door * 0.68, 1.18, 0.62 + door * 0.45), v(0, -1, -0.4), v(1, 0.3, 0).normalize(), 0.95); });
   else if (shot === "exit") dk = D("Walk_Loop", t, [2.0 + t * 1.15, 0.02, 0.9], R / 2 - 0.05);
   else if (shot.startsWith("phone")) dk = D("Idle_Loop", t, [4.65, 0.02, 1.35], Math.atan2(1.65, 1.25) - 0.1, phonePost);
