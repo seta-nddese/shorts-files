@@ -271,52 +271,52 @@ export const GD = [
    "fanStop"
   ],
   "cut": [
-   42,
-   62,
-   106
+   41,
+   72,
+   116
   ],
-  "lead": 24,
+  "lead": 34,
   "say": [
    "あれ、/ガスくさいな。",
    "とりあえず、/換気扇だ。"
   ],
   "start": 509,
-  "dur": 134,
+  "dur": 144,
   "lines": [
    {
     "wav": "v_6346e01ba6.wav",
-    "at": 30,
+    "at": 40,
     "len": 44,
     "caps": [
      {
       "text": "あれ、",
-      "a": 31,
-      "b": 51,
+      "a": 41,
+      "b": 61,
       "red": false
      },
      {
       "text": "ガスくさいな。",
-      "a": 51,
-      "b": 74,
+      "a": 61,
+      "b": 84,
       "red": false
      }
     ]
    },
    {
     "wav": "v_30f5e463eb.wav",
-    "at": 80,
+    "at": 90,
     "len": 48,
     "caps": [
      {
       "text": "とりあえず、",
-      "a": 81,
-      "b": 108,
+      "a": 91,
+      "b": 118,
       "red": false
      },
      {
       "text": "換気扇だ。",
-      "a": 108,
-      "b": 128,
+      "a": 118,
+      "b": 138,
       "red": false
      }
     ]
@@ -350,7 +350,7 @@ export const GD = [
     "boom"
    ]
   ],
-  "start": 643,
+  "start": 653,
   "dur": 64,
   "lines": [],
   "flashAt": null
@@ -367,7 +367,7 @@ export const GD = [
    "この男は、/意識を失った。"
   ],
   "tail": 12,
-  "start": 707,
+  "start": 717,
   "dur": 83,
   "lines": [
    {
@@ -425,7 +425,7 @@ export const GD = [
    }
   ],
   "tail": 10,
-  "start": 790,
+  "start": 800,
   "dur": 107,
   "lines": [
    {
@@ -471,7 +471,7 @@ export const GD = [
   "say": [
    "換気扇も、電気も、/入れない、/切らない。/火も、/使わない。"
   ],
-  "start": 897,
+  "start": 907,
   "dur": 150,
   "lines": [
    {
@@ -528,7 +528,7 @@ export const GD = [
    "においが強いなら、/すぐ外へ。"
   ],
   "tail": 6,
-  "start": 1047,
+  "start": 1057,
   "dur": 78,
   "lines": [
    {
@@ -580,7 +580,7 @@ export const GD = [
    "窓とドアを、/大きく開ける。"
   ],
   "tail": 24,
-  "start": 1125,
+  "start": 1135,
   "dur": 86,
   "lines": [
    {
@@ -625,7 +625,7 @@ export const GD = [
    "ガスの元栓を、/閉める。"
   ],
   "tail": 10,
-  "start": 1211,
+  "start": 1221,
   "dur": 73,
   "lines": [
    {
@@ -669,7 +669,7 @@ export const GD = [
    "電話は、/外に出てから。"
   ],
   "tail": 6,
-  "start": 1284,
+  "start": 1294,
   "dur": 66,
   "lines": [
    {
@@ -719,7 +719,7 @@ export const GD = [
    }
   ],
   "tail": 30,
-  "start": 1350,
+  "start": 1360,
   "dur": 68,
   "lines": [
    {
@@ -745,11 +745,11 @@ export const GD = [
   "title": true,
   "say": [],
   "loopEnd": true,
-  "start": 1418,
+  "start": 1428,
   "dur": 30,
   "lines": [],
   "flashAt": null,
   "sfx": []
  }
 ] as const;
-export const GD_LEN = 1448;
+export const GD_LEN = 1458;

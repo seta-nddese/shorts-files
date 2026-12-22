@@ -36,7 +36,7 @@ S = [
   dict(cams=["room", "card4", "boomCard"], cut=[46, 96], sfx=[(107, "spark"), (118, "boom")], say=["都市ガスは、/空気に/約4パーセント/まじると、/小さな火花で/爆発する。"]),
   dict(cams=["hookIn", "swOn", "swOff", "swZoom"], cut=[34, 62, 92], onoff=True, sfx=[(43, "click"), (45, "spark"), (71, "click"), (73, "spark"), (95, "spark")], say=["スイッチは、/入れても、/切っても、/小さな火花が出る。"]),
   dict(cams=["fishFan", "fishUp", "fish"], cut=[36, 78], say=["くさくて、/換気扇を/回していいのは、/サンマだけ。"], tail=6),
-  dict(cams=["leak", "enter", "sniff", "fanStop"], cut=[42, 62, 106], lead=24, say=["あれ、/ガスくさいな。", "とりあえず、/換気扇だ。"]),
+  dict(cams=["leak", "enter", "sniff", "fanStop"], cut=[41, 72, 116], lead=34, say=["あれ、/ガスくさいな。", "とりあえず、/換気扇だ。"]),
   dict(cams=["press", "boom"], cut=[32], fail="換気扇のスイッチを入れる", hold=34, say=[], sfx=[(17, "click"), (21, "spark"), (32, "boom")]),
   dict(cams=["after", "after2"], cut=[36], say=["この男は、/意識を失った。"], tail=12),
   dict(cams=["dkFace", "dkFace2"], cut=[55], say=[{"wav": "ending_dentakei.wav", "dur": 2.84, "caps": [["電田計は", 0.0, 0.8], ["いつも、", 0.8, 1.98], ["計算どおり", 1.98, 2.84]]}], tail=10),

@@ -50,16 +50,16 @@ const Scene: React.FC<{ sc: any }> = ({ sc }) => {
           <div style={{ position: "absolute", left: 40, top: 1000, fontFamily: FONT, fontWeight: 900, fontSize: 72, color: "#fff", ...stroke(14) }}><span style={{ color: "#3ddc6a" }}>○</span> 外で電話</div>
         </AbsoluteFill>
       ) : cam === "card4" ? <Card4 f={g} /> : (
-        <AbsoluteFill style={{ transform: `translate(${sh}px, ${sh * 0.6}px) scale(${boomy ? 1.05 : 1})` }}><KitchenScene shot={cam} f={g} len={len} mode={sc.fail && cam === "press" ? "spark" : ""} /></AbsoluteFill>
+        <AbsoluteFill style={{ transform: `translate(${sh}px, ${sh * 0.6}px) scale(${boomy ? 1.05 : 1})` }}><KitchenScene shot={cam} f={g} len={len} mode={sc.fail && cam === "press" ? "spark" : sc.onoff ? "low" : ""} /></AbsoluteFill>
       )}
       {sc.title && <Title />}
-      {sc.onoff && (cam === "swOn" || cam === "swOff") && <Tag t={cam === "swOn" ? "入" : "切"} c={cam === "swOn" ? "#ff3b2f" : "#7fd0ff"} x={90} y={230} s={210} />}
-      {cam === "leak" && <><Tag t="つまみが開いたまま" c="#ffe14a" x={60} y={300} s={92} /><svg width={1080} height={1920} style={{ position: "absolute" }}>{[["#000", 30], ["#ffe14a", 18]].map(([c, w]) => <circle key={c as string} cx={835} cy={1625} r={135 + 60 * Math.max(0, 1 - g / 8)} fill="none" stroke={c as string} strokeWidth={w as number} />)}</svg></>}
+      {sc.onoff && (cam === "swOn" || cam === "swOff") && <Tag t={cam === "swOn" ? "入" : "切"} c={cam === "swOn" ? "#ff3b2f" : "#7fd0ff"} x={70} y={120} s={210} />}
+      {cam === "leak" && <><Tag t="つまみが開いたまま" c="#ffe14a" x={60} y={300} s={92} /><svg width={1080} height={1920} style={{ position: "absolute" }}>{[["#000", 30], ["#ffe14a", 18]].map(([c, w]) => <circle key={c as string} cx={687} cy={1379} r={135 + 60 * Math.max(0, 1 - g / 8)} fill="none" stroke={c as string} strokeWidth={w as number} />)}</svg></>}
       {cam === "stove" && <Batsu x={430} y={820} r={150} f={g} />}
       {cam.startsWith("after") && <AbsoluteFill style={{ background: "rgba(0,0,10,0.18)" }} />}
       {sc.fail && black < 1 && <Fail text={sc.fail} />}
       {sc.check && <Check text={sc.check} f={f} />}
-      {sc.weak && <div style={{ position: "absolute", top: 368, width: "100%", display: "flex", justifyContent: "center" }}><div style={{ background: "#ffe14a", color: "#111", borderRadius: 14, padding: "4px 26px", fontFamily: FONT, fontWeight: 900, fontSize: 54 }}>においが弱いとき</div></div>}
+      {sc.weak && <div style={{ position: "absolute", top: 388, width: "100%", display: "flex", justifyContent: "center" }}><div style={{ background: "#ffe14a", color: "#111", borderRadius: 14, padding: "4px 26px", fontFamily: FONT, fontWeight: 900, fontSize: 54 }}>においが弱いとき</div></div>}
       {flash > 0 && <AbsoluteFill style={{ background: "#fff3d0", opacity: flash }} />}
       {black > 0 && <AbsoluteFill style={{ background: "#000", opacity: black }} />}
       {cap && <Caption text={cap.text} red={cap.red} top={sc.cmp ? 800 : 1300} />}

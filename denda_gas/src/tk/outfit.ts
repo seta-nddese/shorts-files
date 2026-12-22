@@ -219,6 +219,13 @@ export function addCuffs(root: THREE.Object3D, color: string, belt = '#1b1714') 
   };
   const neck = bones['neck_01'], head = bones['Head'];
   if (neck && head) ring(neck, head.position.clone().multiplyScalar(0.92), head.position.clone(), 0.074, 0.082, 0.085);
+  // 首の後ろ側：骨より少し後ろに、もう1つ輪を足す
+  if (neck && head) {
+    const bq = neck.getWorldQuaternion(new THREE.Quaternion()).invert(), rq = root.getWorldQuaternion(new THREE.Quaternion());
+    const ws = neck.getWorldScale(new THREE.Vector3()).x, rs = root.getWorldScale(new THREE.Vector3()).x;
+    const back = new THREE.Vector3(0, 0, -1).applyQuaternion(rq).applyQuaternion(bq).multiplyScalar((0.022 * rs) / ws);
+    ring(neck, head.position.clone().multiplyScalar(0.85).add(back), head.position.clone(), 0.076, 0.088, 0.1);
+  }
   const pel = bones['pelvis'], sp1 = bones['spine_01'];
   if (pel && sp1) {
     const bm = new THREE.MeshStandardMaterial({ color: belt, roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide });
@@ -228,6 +235,6 @@ export function addCuffs(root: THREE.Object3D, color: string, belt = '#1b1714') 
   }
   for (const sd of ['l', 'r']) {
     const la = bones['lowerarm_' + sd], h = bones['hand_' + sd];
-    if (la && h) ring(la, h.position.clone().multiplyScalar(0.98), h.position.clone().negate(), 0.057, 0.053, 0.1);
+    if (la && h) ring(la, h.position.clone().multiplyScalar(0.98), h.position.clone().negate(), 0.05, 0.053, 0.1);
   }
 }
