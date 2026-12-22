@@ -14,7 +14,7 @@ from PIL import Image,ImageDraw,ImageFont
 o,r,n=sys.argv[1:]; old=[x for x in os.listdir(r) if x.endswith('全部版2_手本と比較.jpg') and 'ガス' not in x][0]
 top=Image.open(f'{r}/{old}').convert('RGB'); top=top.crop((0,0,1620,522)); w,h=270,480; S=Image.new('RGB',(1620,522+38+h),'white'); S.paste(top,(0,0))
 D=ImageDraw.Draw(S); D.text((10,526),f'下：今回（ガス {n}）',fill='black',font=ImageFont.truetype('/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf',28))
-for i,f in enumerate([4,322,690,980,1262,1390]):
+for i,f in enumerate([4,349,690,945,1276,1384]):
     t=f'/tmp/_c{i}.png'; subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',str(f/30),'-i',o,'-frames:v','1','-vf',f'scale={w}:{h}',t],check=True); S.paste(Image.open(t),(i*w,560)); os.remove(t)
 S.save(f'{r}/電田計_ガス_{n}_手本と比較.jpg',quality=90)
 P
