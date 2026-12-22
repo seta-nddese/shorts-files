@@ -13,7 +13,7 @@ type V = [number, number, number];
 const V3 = THREE.Vector3;
 const X0 = -2.2, X1 = 2.2, Z0 = -2, Z1 = 3, H = 2.5;
 export const SW: V = [1.36, 1.34, -1.97];     // 換気扇のスイッチ
-export const VALVE: V = [1.1, 1.12, -1.9];    // ガスの元栓
+export const VALVE: V = [1.1, 0.88, -1.9];    // ガスの元栓
 const BURN: V = [0.42, 0.86, -1.62];          // ガスがもれているコンロ
 const WIN = { z0: -0.75, z1: 0.75, y0: 0.95, y1: 2.05 };
 const DOOR = { z0: 0.4, z1: 1.35, h: 2.08 };
@@ -77,6 +77,7 @@ const puff = () => (_p ??= puffTex()); const glow = () => (_g ??= glowTex());
 
 export type KState = { valve: number; win: number; door: number; fan: number; sw: number; burnt: boolean; fish: boolean };
 
+const R0 = Math.PI;
 // 部屋（壁は厚みのある箱。窓と勝手口の所はあいている）
 const makeRoom = (s: KState) => {
   const g = new THREE.Group(); const B = s.burnt;
@@ -136,7 +137,7 @@ const makeRoom = (s: KState) => {
   const vg = new THREE.Group(); const brass = mat(dk("#c9a24a", 0.6), 0.25, 0.9);
   const pl = cy(vg, steel, 0.045, 0.045, 0.01, 0, 0, -0.085); pl.rotation.x = Math.PI / 2; const pp = cy(vg, brass, 0.017, 0.017, 0.09, 0, 0, -0.045); pp.rotation.x = Math.PI / 2; cy(vg, brass, 0.028, 0.028, 0.07, 0, 0, 0); cy(vg, brass, 0.014, 0.018, 0.06, 0, -0.06, 0);
   const lv = new THREE.Group(); const lm = mat("#e2322b", 0.35); bx(lv, lm, 0.024, 0.13, 0.016, 0, -0.035, 0, 0.006); cy(lv, steel, 0.012, 0.012, 0.03, 0, 0, -0.01).rotation.x = Math.PI / 2; lv.position.set(0, 0, 0.045); lv.rotation.z = -s.valve * Math.PI / 2; vg.add(lv); vg.position.set(...VALVE); g.add(vg);
-  const cv = new THREE.CatmullRomCurve3([new V3(VALVE[0], VALVE[1] - 0.08, VALVE[2]), new V3(1.1, 0.78, -1.88), new V3(1.02, 0.7, -1.86), new V3(0.9, 0.72, -1.85), new V3(0.83, 0.73, -1.82)]);
+  const cv = new THREE.CatmullRomCurve3([new V3(VALVE[0], VALVE[1] - 0.08, VALVE[2]), new V3(1.1, 0.71, -1.88), new V3(1.04, 0.675, -1.86), new V3(0.92, 0.69, -1.85), new V3(0.83, 0.73, -1.82)]);
   const hs = new THREE.Mesh(new THREE.TubeGeometry(cv, 30, 0.013, 10), mat("#d9793a", 0.55)); hs.castShadow = true; g.add(hs);
   // 窓：サッシ（左右の引き違い）
   const al = mat("#b9bec4", 0.3, 0.7); const zl = WIN.z1 - WIN.z0, ym = (WIN.y0 + WIN.y1) / 2, hh = WIN.y1 - WIN.y0;
@@ -153,8 +154,18 @@ const makeRoom = (s: KState) => {
   // 食卓と、なべ・まな板
   const tb = mat(dk("#9c6f45", 0.35), 0.45); bx(g, tb, 0.95, 0.035, 0.7, -1.45, 0.7, 2.2, 0.01); for (const x of [-1.87, -1.03]) for (const z of [1.9, 2.5]) bx(g, tb, 0.045, 0.69, 0.045, x, 0.345, z);
   bx(g, mat(dk("#d8b68a"), 0.6), 0.36, 0.02, 0.24, -0.22, 0.872, Z0 + 0.35, 0.006); const pot = mat(dk("#b23a2e"), 0.3, 0.2);
-  if (!s.fish) { cy(g, pot, 0.105, 0.095, 0.12, 0.67, 0.93, Z0 + 0.38); cy(g, pot, 0.108, 0.108, 0.012, 0.67, 0.995, Z0 + 0.38); cy(g, black, 0.014, 0.018, 0.025, 0.67, 1.012, Z0 + 0.38); }
+  void pot;
   for (let i = 0; i < 3; i++) cy(g, mat(dk(["#d9a441", "#7a4a2a", "#e8e4da"][i]), 0.35), 0.03, 0.033, 0.13 + i * 0.015, -0.42 + i * 0.075 - 0.02, 0.93, Z0 + 0.1);
+  // 暮らしの物：食器だな・いす・ごみ箱・マット・時計・カレンダー・ふきん・炊飯器
+  const dkw = mat(dk("#8f6844", 0.35), 0.5), cream = mat(dk("#efe9dc"), 0.5), blue = mat(dk("#6f8fa8"), 0.95), gls = mat(dk("#a9bcc2", 0.4), 0.12, 0.2);
+  bx(g, dkw, 0.4, 0.85, 1.05, 1.99, 0.425, 2.15, 0.008); bx(g, dkw, 0.34, 0.85, 1.05, 2.02, 1.29, 2.15, 0.008);
+  for (const z of [1.89, 2.41]) { bx(g, wood, 0.012, 0.72, 0.49, 1.786, 0.44, z, 0.005); bx(g, steel, 0.02, 0.12, 0.014, 1.775, 0.62, z + (z < 2.15 ? 0.19 : -0.19)); bx(g, wood, 0.012, 0.76, 0.49, 1.846, 1.3, z, 0.005); bx(g, gls, 0.006, 0.62, 0.36, 1.839, 1.3, z); }
+  for (const [x, z, ry] of [[-1.75, 2.72, 0], [-1.15, 2.72, 0], [-0.72, 2.15, R0 / 2]] as const) { const c = new THREE.Group(); bx(c, dkw, 0.4, 0.035, 0.38, 0, 0.42, 0, 0.008); for (const i of [-0.17, 0.17]) { bx(c, dkw, 0.035, 0.42, 0.035, i, 0.21, -0.16); bx(c, dkw, 0.035, 0.84, 0.035, i, 0.42, 0.17); } bx(c, dkw, 0.36, 0.1, 0.02, 0, 0.76, 0.17); bx(c, dkw, 0.36, 0.06, 0.02, 0, 0.6, 0.17); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); }
+  cy(g, cream, 0.13, 0.11, 0.42, -2.0, 0.21, -1.05); cy(g, mat(dk("#7c8b8f"), 0.5), 0.135, 0.135, 0.03, -2.0, 0.435, -1.05);
+  bx(g, blue, 1.5, 0.012, 0.48, -0.35, 0.009, -1.05, 0.005); for (const z of [-1.24, -0.86]) bx(g, cream, 1.44, 0.003, 0.025, -0.35, 0.016, z);
+  bx(g, cream, 0.006, 0.52, 0.36, X1 - 0.005, 1.5, -0.55); bx(g, blue, 0.008, 0.22, 0.34, X1 - 0.006, 1.64, -0.55); for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) bx(g, k === 0 ? mat(dk("#c94a3f"), 0.6) : dark, 0.008, 0.018, 0.02, X1 - 0.006, 1.47 - i * 0.05, -0.69 + k * 0.046);
+  bx(g, cream, 0.22, 0.3, 0.012, -0.64, 0.6, Z0 + 0.652, 0.004); bx(g, blue, 0.22, 0.03, 0.013, -0.64, 0.5, Z0 + 0.652);
+  bx(g, cream, 0.24, 0.19, 0.27, -1.27, 0.955, Z0 + 0.42, 0.045); bx(g, dark, 0.1, 0.045, 0.006, -1.27, 0.93, Z0 + 0.556);
   if (B) {
     const sm = new THREE.MeshBasicMaterial({ map: once("soot", sootTex), transparent: true, depthWrite: false });
     const so = (w: number, x: number, y: number, z: number, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), sm); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); g.add(m); };
@@ -199,7 +210,7 @@ export const firePuffs = (k: number, c: V, cam: V, behind = false): Puff[] => {
   for (let i = 0; i < 38; i++) {
     const th = r() * 6.28, d = (0.15 + Math.sqrt(r()) * 1.35) * e, q = r(), sp = r(); const w = Math.max(0, 1 - k / 1.6);
     const y = Math.min(2.4, c[1] + Math.sin(th) * d * 0.95 + k * 0.35 * q); const x = c[0] + Math.cos(th) * d * 1.15;
-    const p: V = behind ? [Math.min(2.12, x), y, -1.9 + 0.12 * q] : [Math.min(2.1, x), y, c[2] + (q - 0.35) * d * 1.1];
+    const p: V = behind ? [Math.min(2.12, x), y, -1.88 + q * (0.25 + 0.5 * Math.min(1, d)) * Math.max(0.12, Math.min(1, (1.2 - x) / 0.5))] : [Math.min(2.1, x), y, c[2] + (q - 0.35) * d * 1.1];
     const sz = (0.45 + sp * 0.6) * (0.35 + e * 0.95); p[1] = Math.max(sz * 0.4, Math.min(2.46 - sz * 0.46, p[1])); p[0] = Math.min(2.16 - sz * 0.42, p[0]);
     const L = Math.max(0.12, 1 - k * (0.5 + sp * 0.6)); const cl = new THREE.Color(L, L * (0.72 + 0.28 * L), L * (0.55 + 0.45 * L)); a.push({ p, s: sz, o: Math.min(1, w * 1.8), c: "#" + cl.getHexString(), r: th + k * (sp - 0.5) * 2 });
   }
@@ -236,7 +247,7 @@ export const SHOTS: Record<string, Shot> = {
   swOff: { pos: [1.16, 1.45, -1.5], look: [1.37, 1.365, -1.97], fov: 51 },
   hook2: { pos: [1.2, 1.95, 2.7], look: [1.45, 0.82, -0.8], fov: 54 },
   boom: { pos: [0.95, 1.55, 2.75], look: [1.45, 0.85, -0.8], fov: 54 },
-  doorOpen: { pos: [5.0, 1.6, 0.35], look: [2.2, 1.52, 0.86], fov: 48 },
+  doorOpen: { pos: [4.9, 1.95, -0.55], look: [2.25, 1.43, 0.9], fov: 50 },
   swZoom: { pos: [1.2, 1.38, -1.62], look: [1.365, 1.335, -1.97], fov: 38 },
   fishUp: { pos: [0.16, 1.7, -0.85], look: [0.54, 1.93, -1.95], fov: 48 },
   fanStop: { pos: [0.95, 1.6, -0.75], look: [0.56, 1.92, -1.95], fov: 46 },
@@ -247,8 +258,8 @@ export const SHOTS: Record<string, Shot> = {
   enter: { pos: [-0.9, 1.45, -1.2], look: [0.9, 1.2, 0.7], fov: 50 },
   sniff: { pos: [-0.5, 1.56, -0.72], look: [0.72, 1.54, 0.1], fov: 34 },
   press: { pos: [-0.25, 1.5, -0.75], look: [1.48, 1.49, -1.7], fov: 51 },
-  after: { pos: [-1.3, 1.0, 1.1], look: [1.2, 0.35, -0.45], fov: 62 },
-  after2: { pos: [-0.1, 0.5, 0.35], look: [1.3, 0.12, -0.12], fov: 48 },
+  after: { pos: [-1.3, 1.0, 1.5], look: [1.3, 0.35, -0.2], fov: 62 },
+  after2: { pos: [-0.1, 0.45, 0.75], look: [1.45, 0.14, 0.3], fov: 48 },
   dkFace: { pos: [0.35, 1.75, 1.75], look: [0.1, 1.67, -0.6], fov: 40 },
   dkFace2: { pos: [0.75, 1.7, 1.0], look: [0.1, 1.62, -0.6], fov: 46 },
   dkNo: { pos: [0.15, 1.6, -0.25], look: [1.45, 1.58, -1.5], fov: 66 },
@@ -256,11 +267,11 @@ export const SHOTS: Record<string, Shot> = {
   stove: { pos: [0.1, 1.2, -0.9], look: [0.52, 0.8, -1.65], fov: 40 },
   winIn: { pos: [-1.45, 1.62, -1.32], look: [-1.82, 1.66, 0.1], fov: 67 },
   winOut: { pos: [-4.4, 1.62, 0.95], look: [-1.9, 1.62, 0.36], fov: 42 },
-  valve: { pos: [-0.4, 1.66, -0.4], look: [1.26, 1.49, -1.62], fov: 63 },
-  valveIn: { pos: [0.75, 1.2, -1.28], look: [1.08, 1.03, -1.9], fov: 44 },
-  exit: { pos: [6.0, 1.5, 2.3], look: [3.0, 1.34, 0.9], fov: 47 },
-  phone: { pos: [6.9, 1.45, 3.0], look: [4.65, 1.5, 1.35], fov: 46 },
-  phone2: { pos: [6.2, 1.62, 2.5], look: [4.65, 1.7, 1.35], fov: 46 },
+  valve: { pos: [-0.45, 1.66, -0.35], look: [1.26, 1.74, -1.62], fov: 66 },
+  valveIn: { pos: [0.75, 0.98, -1.26], look: [1.08, 0.8, -1.9], fov: 44 },
+  exit: { pos: [6.1, 1.5, 2.35], look: [3.0, 1.42, 0.9], fov: 56 },
+  phone: { pos: [6.9, 1.45, 3.0], look: [4.65, 1.62, 1.35], fov: 50 },
+  phone2: { pos: [6.2, 1.62, 2.5], look: [4.65, 1.8, 1.35], fov: 50 },
 };
 const R = Math.PI;
 // 冒頭の飛び方：最初の8コマで一気に、そのあとは少しずつ
@@ -278,25 +289,37 @@ const Outside: React.FC<{ plants: boolean }> = ({ plants }) => {
   const g = useMemo(() => {
     const o = new THREE.Group(); const gr = canvasTex(512, 512, (c) => { const r = rng(2); c.fillStyle = "#5f8a3c"; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { c.fillStyle = `hsla(${85 + r() * 25},45%,${24 + r() * 26}%,0.5)`; c.fillRect(r() * 512, r() * 512, 2, 5); } });
     const a = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat("#ffffff", 1, 0, rep(gr, 30, 30))); a.rotation.x = -R / 2; a.position.y = -0.02; a.receiveShadow = true; o.add(a);
-    const st = mat("#b9b4a9", 0.9); for (let i = 0; i < 5; i++) { const b = bx(o, st, 0.62, 0.04, 0.8, 2.7 + i * 0.72, 0, 0.9 + (i % 2) * 0.12, 0.015); b.rotation.y = (i % 2) * 0.1; }
-    const bw = mat("#b7b2a8", 0.95); for (const x of [-7.5, 10.5]) for (let i = -6; i <= 6; i++) for (let k = 0; k < 4; k++) bx(o, bw, 0.12, 0.19, 0.78, x, 0.1 + k * 0.2, i * 0.8 + (k % 2) * 0.4); for (let i = 0; i < 18; i++) for (let k = 0; k < 4; k++) bx(o, bw, 0.78, 0.19, 0.12, -6 + i * 0.8 + (k % 2) * 0.4, 0.1 + k * 0.2, -5.5);
+    const st = mat("#b9b4a9", 0.9); bx(o, st, 0.75, 0.05, 6.2, 2.62, -0.005, 0.5, 0.01); for (let i = 0; i < 10; i++) bx(o, st, 0.62, 0.04, 0.95, 3.4 + i * 0.72, 0, 0.9, 0.015);
+    const asp = mat("#55575a", 0.95), met = mat("#c9ccc6", 0.5, 0.2), dkm = mat("#3a3d42", 0.5, 0.4); bx(o, asp, 4, 0.03, 60, 12.9, -0.01, 0); bx(o, mat("#e8e8e2", 0.8), 0.12, 0.032, 60, 11.2, -0.009, 0);
+    for (const z of [0.1, 1.7]) { bx(o, mat("#a59f94", 0.9), 0.3, 1.35, 0.3, 10.5, 0.67, z); bx(o, mat("#8d877c", 0.9), 0.36, 0.05, 0.36, 10.5, 1.37, z); }
+    bx(o, met, 0.18, 0.34, 0.26, 2.4, 1.05, 1.85, 0.02); bx(o, dkm, 0.01, 0.07, 0.16, 2.495, 1.12, 1.85); for (const z of [1.78, 1.92]) cy(o, met, 0.016, 0.016, 0.9, 2.36, 0.45, z);
+    bx(o, met, 0.3, 0.58, 0.8, 2.62, 0.36, -1.1, 0.02); const fn = cy(o, dkm, 0.22, 0.22, 0.01, 2.775, 0.37, -1.0); fn.rotation.z = R / 2;
+    const bw = mat("#b7b2a8", 0.95); for (const x of [-7.5, 10.5]) for (let i = -6; i <= 6; i++) for (let k = 0; k < 4; k++) if (x < 0 || Math.abs(i * 0.8 + (k % 2) * 0.4 - 0.9) > 1.1) bx(o, bw, 0.12, 0.19, 0.78, x, 0.1 + k * 0.2, i * 0.8 + (k % 2) * 0.4); for (let i = 0; i < 18; i++) for (let k = 0; k < 4; k++) bx(o, bw, 0.78, 0.19, 0.12, -6 + i * 0.8 + (k % 2) * 0.4, 0.1 + k * 0.2, -5.5);
     const h = mat("#e6dccb", 0.9), rf = mat("#6b4a3c", 0.8), wd = mat("#7f97a6", 0.2, 0.4); for (const [x, z] of [[-14, -4], [-14, 6], [17, -3], [17, 7], [6, -13]]) { bx(o, h, 6, 5, 6, x, 2.5, z); const c = new THREE.Mesh(new THREE.ConeGeometry(5, 2, 4), rf); c.position.set(x, 6, z); c.rotation.y = R / 4; o.add(c); for (const dz of [-1.5, 1.5]) for (const y of [1.5, 3.8]) bx(o, wd, 6.06, 1, 1.1, x, y, z + dz); }
     return o;
   }, []);
-  return <group><primitive object={g} />{plants && <><Hedge p={[-6.9, 0, 0]} size={[0.7, 1.1, 8]} seed={33} /><Hedge p={[9.8, 0, 0]} size={[0.7, 1.1, 9]} seed={35} /><Tree p={[7.6, 0, -3.6]} seed={8} h={4.6} /></>}</group>;
+  return <group><primitive object={g} />{plants && <><Hedge p={[-6.9, 0, 0]} size={[0.7, 1.1, 8]} seed={33} /><Hedge p={[9.8, 0, -2.6]} size={[0.7, 1.1, 4.4]} seed={35} /><Hedge p={[9.8, 0, 4.2]} size={[0.7, 1.1, 4]} seed={36} /><Tree p={[7.6, 0, -3.6]} seed={8} h={4.6} /></>}</group>;
+};
+
+// なべ：爆発で飛び、床にころがる（k は火がついてからの秒数）
+const Pot: React.FC<{ k: number; down: boolean }> = ({ k, down }) => {
+  const g = useMemo(() => { const o = new THREE.Group(); const m = mat(down ? "#5a2a22" : "#b23a2e", 0.3, 0.2), b = mat("#17181a", 0.3, 0.3); cy(o, m, 0.105, 0.095, 0.12, 0, 0, 0); cy(o, m, 0.108, 0.108, 0.012, 0, 0.065, 0); cy(o, b, 0.014, 0.018, 0.025, 0, 0.082, 0); for (const x of [-0.12, 0.12]) bx(o, b, 0.05, 0.014, 0.05, x, 0.035, 0, 0.005); return o; }, [down]);
+  const q = Math.max(0, k); const p: V = down ? [0.35, 0.11, -0.75] : [0.67 - 0.75 * q, Math.max(0.11, 0.93 + 2.6 * q - 5.2 * q * q), Z0 + 0.38 + 1.5 * q];
+  return <primitive object={g} position={p} rotation={down ? [0.2, 0.5, 1.55] : [3.2 * q, 0, 4.2 * q]} />;
 };
 
 export const Quality = React.createContext(0.8);
 export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mode?: string; width?: number; height?: number; dpr?: number }> = ({ shot, f, len = 60, mode = "", width = 1080, height = 1920, dpr: dpr0 }) => {
   const qc = React.useContext(Quality); const dpr = dpr0 ?? qc;
-  const t = f / 30; const u = Math.min(1, f / Math.max(1, len - 1)); const S0 = SHOTS[shot] ?? SHOTS.room; const S: Shot = mode === "low" ? { ...S0, look: [S0.look[0], S0.look[1] - (shot === "swZoom" ? 0.025 : 0.045), S0.look[2]] } : shot === "hook" ? { ...S0, look: [S0.look[0], S0.look[1] - 0.12 * hookK(t), S0.look[2] + 0.92 * hookK(t)] } : S0;
+  const t = f / 30; const u = Math.min(1, f / Math.max(1, len - 1)); const S0 = SHOTS[shot] ?? SHOTS.room; const S: Shot = mode === "low" ? { ...S0, look: [S0.look[0], S0.look[1] - (shot === "swZoom" ? 0.025 : 0.045), S0.look[2]] } : height < 1200 && shot.startsWith("phone") ? { ...S0 } : shot === "hook" ? { ...S0, look: [S0.look[0], S0.look[1] - 0.12 * hookK(t), S0.look[2] + 0.92 * hookK(t)] } : S0;
+  if (height < 1200 && shot.startsWith("phone")) { S.look = [S0.look[0], 1.5, S0.look[2]]; } // 比べ画面では、顔を字より上に
   const burnt = shot.startsWith("after"); const outside = ["winOut", "doorOpen", "exit", "phone", "phone2"].includes(shot);
   // 爆発の時刻（秒）。hook は最初から火がついている
   const boom = shot === "hook" ? t * 0.55 + 0.1 : shot === "boomCard" ? (t < 0.75 ? t - 0.75 : (t - 0.75) * 0.6 + 0.02) : shot === "hook2" ? t * 0.42 + 0.12 : shot === "boom" ? t * 0.6 + 0.12 : mode === "boom" ? t - 0.23 : -1;
   const pressed = shot === "hook" || (shot === "boomCard" && t > 0.35) || (shot === "press" && mode === "spark" && t > 0.7) || shot === "hook2" || shot === "boom" || (shot === "swOn" && t > 0.35) || (shot === "swOff" && t < 0.35) || (mode === "boom" && t > 0.13);
   const win = shot === "winIn" ? ease((t - 0.12) / 0.75) : shot === "winOut" ? 0.4 + 0.6 * ease(t / 0.6) : ["valve", "valveIn", "doorOpen", "exit", "phone", "phone2"].includes(shot) ? 1 : 0;
   const valve = shot === "valveIn" ? ease((t - 0.32) / 0.55) : ["exit", "phone", "phone2"].includes(shot) ? 1 : 0;
-  const door = shot === "doorOpen" ? ease((t - 0.1) / 0.6) : ["exit", "phone", "phone2"].includes(shot) ? 1 : 0; const fish = shot.startsWith("fish"); const fan = fish ? t * 9 : 0.3;
+  const door = shot === "doorOpen" ? ease(t / 0.45) : ["exit", "phone", "phone2"].includes(shot) ? 1 : 0; const fish = shot.startsWith("fish"); const fan = fish ? t * 9 : 0.3;
   const st = useMemo(() => makeRoom({ valve, win, door, fan, sw: pressed ? 1 : 0, burnt, fish }), [valve, win, door, fan, pressed, burnt, fish]);
   const gas = burnt || fish || boom >= 0 || shot === "doorOpen" ? 0 : shot === "room" ? 0.5 + 1.0 * u : ["exit", "phone", "phone2"].includes(shot) ? 0 : ["valve", "valveIn"].includes(shot) ? 0.3 : ["enter", "sniff"].includes(shot) ? 0.6 : shot === "dkWide" ? 1.2 : 0.8;
   const leak = !burnt && !fish && !outside && boom < 0 && !(shot === "valveIn" && valve > 0.6);
@@ -315,7 +338,14 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
   else if (shot === "swOn" || shot === "swOff") man = mk("Idle_Loop", t, mp, mry, pushPost((0.9 + 0.1 * ease(t / 0.32)) * (1 - 0.03 * ease((t - 0.42) / 0.3)), shot === "swOff" ? -0.05 : 0));
   else if (shot === "enter") { const x = 1.75 - t * 0.85; man = mk("Walk_Loop", t, [Math.max(0.75, x), 0, 0.75 - t * 0.35], Math.atan2(-0.85, -0.35)); }
   else if (shot === "sniff") man = mk("Idle_Loop", t, [0.75, 0, 0.1], Math.atan2(-0.85, -0.45), (o, B) => { const f0 = v(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), l0 = v(f0.z, 0, -f0.x); B["Head"].rotateZ(Math.sin(t * 5) * 0.05); const T = W(B["Head"]).addScaledVector(f0, 0.27).addScaledVector(l0, -0.07 + 0.06 * Math.sin(t * 15)).add(v(0, -0.035, 0)); reach(o, B, "r", T, v(0, -1, 0).addScaledVector(l0, -0.6), v(0, 1, 0).addScaledVector(l0, 0.35 + 0.25 * Math.sin(t * 15)).normalize(), ease(t / 0.25)); }, 0.12);
-  else if (burnt) man = mk("Death01", 99, [1.3, 0, -1.2], R, (o, B) => { for (const [n, a] of [["neck_01", -0.4], ["Head", -0.65]] as [string, number][]) { const b = B[n]; b.userData.q0 ??= b.quaternion.clone(); b.quaternion.copy(b.userData.q0); b.rotateY(a); } });
+  // 倒れた男：飛ばされて落ちた形のまま（あおむけ、頭は手前）。骨を床と平らにそろえて、頭・手・足が浮かないようにする
+  else if (burnt) man = <group position={[1.5, 0.095, -1.05]} rotation={[1.5, 0, 0.12]}>{mk("Jump_Loop", 0.6, [0, 0, 0], Math.PI + 0.25, (o, B) => {
+    const ch: [string, string, number][] = [["spine_02", "spine_03", -0.02], ["spine_03", "neck_01", -0.04], ["neck_01", "Head", -0.12], ["thigh_l", "calf_l", -0.05], ["calf_l", "foot_l", -0.04], ["thigh_r", "calf_r", -0.03], ["calf_r", "foot_r", -0.04], ["upperarm_l", "lowerarm_l", -0.1], ["lowerarm_l", "hand_l", 0.06], ["upperarm_r", "lowerarm_r", -0.1], ["lowerarm_r", "hand_r", 0.06]];
+    for (const [n] of ch) { const b = B[n]; b.userData.q0 ??= b.quaternion.clone(); b.quaternion.copy(b.userData.q0); } B["Head"].userData.q0 ??= B["Head"].quaternion.clone(); B["Head"].quaternion.copy(B["Head"].userData.q0);
+    // 「上」の向き：親の回転がまだ反映されていない時もあるので、いまの親の向きから逆算する
+    const up = v(0, 1, 0).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.5, 0, 0.12)).invert()); if (o.parent) up.applyQuaternion(o.parent.getWorldQuaternion(new THREE.Quaternion()));
+    for (const [n, c, y] of ch) { o.updateMatrixWorld(true); const d = W(B[c]).sub(W(B[n])).normalize(); d.addScaledVector(up, -d.dot(up)).normalize().addScaledVector(up, y); aimW(o, B[n], B[c], d.normalize()); }
+    B["neck_01"].rotateY(-0.3); B["Head"].rotateY(-0.75); })}</group>;
   // 電田計
   let dk: React.ReactNode = null; const D = (clip: string, tt: number, p: V, ry: number, post?: Post) => <Dentakei clip={clip} t={tt} p={p} ry={ry + R} post={post} />;
   const noNo: Post = (o, B) => { B["Head"].rotateY(0.09 * Math.sin(t * 7)); };
@@ -326,11 +356,11 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
   else if (shot === "dkNo") dk = D("Idle_Loop", t, [1.72, 0, -1.3], Math.atan2(-0.85, 0.5), noNo);
   else if (shot === "winIn") dk = D("Idle_Loop", t, [-1.5, 0, 0.3], Math.atan2(-0.75, -0.66), (o, B) => { reach(o, B, "l", v(X0 + 0.13, 1.42, 0.7 - win * 0.66), v(0.3, -1, 0.3), v(-1, 0.25, 0).normalize()); });
   else if (shot === "winOut") dk = D("Idle_Loop", t, [-1.6, 0, 0.4], -R / 2, (o, B) => { const z = 0.72 - win * 0.7; reach(o, B, "r", v(X0 + 0.12, 1.45, z), v(0.2, -1, 0), v(-1, 0.3, 0).normalize()); reach(o, B, "l", v(X0 + 0.12, 1.25, z - 0.05), v(0.2, -1, 0), v(-1, 0.3, 0).normalize()); });
-  else if (shot === "valve" || shot === "valveIn") dk = D("Idle_Loop", t, shot === "valve" ? [1.5, 0, -1.42] : [1.46, 0, -1.5], shot === "valve" ? Math.atan2(-0.8, 0.32) : Math.atan2(-0.8, -0.35), (o, B) => { const bow = shot === "valve" ? 0.35 : 1; B["spine_01"].rotateX(0.2 * bow); B["spine_02"].rotateX(0.16 * bow); const a = -valve * R / 2; const near = shot === "valveIn" ? 0.09 * (1 - ease(t / 0.28)) - 0.055 : 0; if (shot === "valveIn") { const gl = B["hand_r"].children.find((c: any) => /glove/.test(c.name)); if (gl) { gl.userData.s0 ??= gl.scale.clone(); gl.scale.copy(gl.userData.s0).multiplyScalar(0.7); } } reach(o, B, "r", v(VALVE[0] + 0.1 + near - 0.07 * Math.sin(-a), VALVE[1] - 0.07 + 0.05 * Math.sin(-a), VALVE[2] + 0.17), v(0.3, -1, 0.5), v(-0.75, -0.1, -0.5).normalize(), shot === "valve" ? ease(t / 0.4) : 1); });
+  else if (shot === "valve" || shot === "valveIn") dk = D("Idle_Loop", t, shot === "valve" ? [1.38, 0, -1.46] : [1.46, -0.3, -1.5], shot === "valve" ? Math.atan2(-0.8, 0.32) : Math.atan2(-0.8, -0.35), (o, B) => { const bow = shot === "valve" ? 1.1 : 1.6; B["spine_01"].rotateX(0.2 * bow); B["spine_02"].rotateX(0.16 * bow); const a = -valve * R / 2; const near = shot === "valveIn" ? 0.09 * (1 - ease(t / 0.28)) - 0.055 : 0; if (shot === "valveIn") { const gl = B["hand_r"].children.find((c: any) => /glove/.test(c.name)); if (gl) { gl.userData.s0 ??= gl.scale.clone(); gl.scale.copy(gl.userData.s0).multiplyScalar(0.7); } } reach(o, B, "r", v(VALVE[0] + 0.1 + near - 0.07 * Math.sin(-a), VALVE[1] - 0.07 + 0.05 * Math.sin(-a), VALVE[2] + 0.17), v(0.3, -1, 0.5), v(-0.75, -0.1, -0.5).normalize(), shot === "valve" ? ease(t / 0.4) : 1); });
   else if (shot === "doorOpen") dk = D("Idle_Loop", t, [1.75 + door * 0.35, 0, 0.86], R / 2 - 0.12, (o, B) => { reach(o, B, "l", v(2.06 + door * 0.68, 1.18, 0.62 + door * 0.45), v(0, -1, -0.4), v(1, 0.3, 0).normalize(), 0.95); });
   else if (shot === "exit") dk = D("Walk_Loop", t, [2.0 + t * 1.15, 0.02, 0.9], R / 2 - 0.05);
   else if (shot.startsWith("phone")) dk = D("Idle_Loop", t, [4.65, 0.02, 1.35], Math.atan2(1.65, 1.25) - 0.1, phonePost);
-  const fc: V = [0.8, 1.45, -1.45]; const fp = boom >= 0 ? firePuffs(boom, shot === "hook" ? [1.35, 1.45, -1.9] : shot === "hook2" || shot === "boom" ? [1.2, 1.3, -1.85] : shot === "boomCard" ? [1.35, 1.35, -1.85] : fc, S.pos, true) : [];
+  const fc: V = [0.8, 1.45, -1.45]; const fp = boom >= 0 ? firePuffs(boom, shot === "hook" ? [1.35, 1.45, -1.9] : shot === "hook2" || shot === "boom" ? [0.85, 1.35, -1.85] : shot === "boomCard" ? [1.35, 1.35, -1.85] : fc, S.pos, true) : [];
   const cam: Shot = boom > 0 ? { ...S, pos: [S.pos[0] + Math.sin(f * 7) * 0.02, S.pos[1] + Math.cos(f * 9) * 0.02, S.pos[2]] } : S;
   return (
     <ThreeCanvas width={width} height={height} shadows linear={false} dpr={dpr}>
@@ -341,7 +371,7 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
       {!outside && <pointLight position={[-0.2, 2.2, 0.9]} intensity={burnt ? 1.6 : boom >= 0 ? 0.8 : 3.4} distance={7} color="#fff6e6" />}
       <primitive object={st} />
       <Outside plants={outside || shot === "winIn" || shot === "doorOpen"} />
-      {man}{dk}
+      {man}{dk}{!fish && <Pot k={boom} down={burnt} />}
       {leak && <Puffs items={leakPuffs(t, 1)} />}
       {gas > 0 && <Puffs items={gasPuffs(t, gas * (shot === "winOut" ? 0.95 : 1), shot === "winIn" ? win * 0.6 : shot === "winOut" ? 0.3 + 0.6 * u : 0)} />}
       {fish && <Puffs items={smokePuffs(t + 3)} />}
