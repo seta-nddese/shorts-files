@@ -65,7 +65,7 @@ const Scene: React.FC<{ sc: any }> = ({ sc }) => {
       {flash > 0 && <AbsoluteFill style={{ background: "#fff3d0", opacity: flash }} />}
       {black > 0 && <AbsoluteFill style={{ background: "#000", opacity: black }} />}
       {/* 「空」「切」「火」は縁取りのとがりが飛び出して黒い点になるので、角の丸い縁取りにする */}
-      {cap && (/^(空気に|切って|切らな|火も)/.test(cap.text) ? <svg width={1080} height={1920} style={{ position: "absolute" }}><text x={540} y={1411} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={96} fill={cap.red ? "#ff3b2f" : "#ffe14a"} stroke="#000" strokeWidth={16} strokeLinejoin="round" paintOrder="stroke">{cap.text.replace(/[、。！]$/, "")}</text></svg> : <Caption text={cap.text} red={cap.red} top={1300} />)}
+      {cap && (/^(空気に|入れて|切って|切らな|火も)/.test(cap.text) ? <svg width={1080} height={1920} style={{ position: "absolute" }}><text x={540} y={1411} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={96} fill={cap.red ? "#ff3b2f" : "#ffe14a"} stroke="#000" strokeWidth={16} strokeLinejoin="round" paintOrder="stroke">{cap.text.replace(/[、。！]$/, "")}</text></svg> : <Caption text={cap.text} red={cap.red} top={1300} />)}
       {sc.lines.map((l: any, i: number) => <Sequence key={i} from={l.at}><Audio src={staticFile("tk/kt/" + l.wav)} /></Sequence>)}
     </AbsoluteFill>
   );
