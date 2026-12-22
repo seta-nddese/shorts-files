@@ -227,7 +227,7 @@ const ease = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * 
 
 type Shot = { pos: V; look: V; fov: number };
 export const SHOTS: Record<string, Shot> = {
-  hook: { pos: [-0.25, 1.52, -0.75], look: [1.5, 1.42, -1.68], fov: 50 },
+  hook: { pos: [-0.9, 1.45, -0.4], look: [1.5, 1.3, -1.6], fov: 58 },
   hookIn: { pos: [0.92, 1.42, -1.25], look: [1.38, 1.33, -1.97], fov: 38 },
   room: { pos: [1.15, 1.6, 1.75], look: [0.0, 1.32, -1.6], fov: 58 },
   leak: { pos: [-0.1, 1.25, -0.72], look: [0.56, 0.8, -1.72], fov: 47 },
@@ -284,7 +284,7 @@ const Outside: React.FC<{ plants: boolean }> = ({ plants }) => {
 export const Quality = React.createContext(0.8);
 export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mode?: string; width?: number; height?: number; dpr?: number }> = ({ shot, f, len = 60, mode = "", width = 1080, height = 1920, dpr: dpr0 }) => {
   const qc = React.useContext(Quality); const dpr = dpr0 ?? qc;
-  const t = f / 30; const u = Math.min(1, f / Math.max(1, len - 1)); const S0 = SHOTS[shot] ?? SHOTS.room; const S: Shot = mode === "low" ? { ...S0, look: [S0.look[0], S0.look[1] - (shot === "swZoom" ? 0.025 : 0.045), S0.look[2]] } : S0;
+  const t = f / 30; const u = Math.min(1, f / Math.max(1, len - 1)); const S0 = SHOTS[shot] ?? SHOTS.room; const S: Shot = mode === "low" ? { ...S0, look: [S0.look[0], S0.look[1] - (shot === "swZoom" ? 0.025 : 0.045), S0.look[2]] } : shot === "hook" ? { ...S0, look: [S0.look[0], S0.look[1] - 0.12 * u, S0.look[2] + 0.72 * (1 - Math.pow(1 - u, 1.25))] } : S0;
   const burnt = shot.startsWith("after"); const outside = ["winOut", "doorOpen", "exit", "phone", "phone2"].includes(shot);
   // 爆発の時刻（秒）。hook は最初から火がついている
   const boom = shot === "hook" ? t * 0.55 + 0.1 : shot === "boomCard" ? (t < 0.75 ? t - 0.75 : (t - 0.75) * 0.6 + 0.02) : shot === "hook2" ? t * 0.42 + 0.12 : shot === "boom" ? t * 0.6 + 0.12 : mode === "boom" ? t - 0.23 : -1;
@@ -301,9 +301,11 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
   const pushPost = (w: number): Post => (o, B) => { curl(B, "r", ["middle", "ring", "pinky"], 0.55); B["index_01_r"]?.rotateX(-0.2); B["index_02_r"]?.rotateX(-0.8); B["index_03_r"]?.rotateX(-0.45); const T = v(SW[0], SW[1] - 0.02, SW[2] + 0.02); const d = v(-0.55, 0.05, -0.83).normalize(); reach(o, B, "r", T.clone().addScaledVector(d, -0.165), v(0.2, -1, 0.3), d, w); };
   if (shot === "hook2" || shot === "boom") { const q = Math.min(1, (t + 0.1) / 0.62), k = Math.pow(q, 0.8); const after = Math.max(0, t - 0.52); const bo = after > 0 ? 0.05 * Math.abs(Math.sin(after * 11)) * Math.exp(-after * 7) : 0;
     man = <group position={[1.5, 0.13 * k + 0.2 * Math.sin(Math.PI * q) + bo, -1.5 + 0.45 * k]} rotation={[1.5 * k, 0, 0.12 * k]}>{mk("Jump_Loop", 0.2 + 0.4 * q, [0, 0, 0], Math.PI + 0.25)}</group>; }
-  else if (shot === "hook") man = mk("Hit_Chest", 0.12 + t * 0.8, [mp[0] + 0.1 * u, 0, mp[2]], mry, pushPost(Math.max(0, 1 - t * 1.2)));
+  // 冒頭：押した瞬間に爆風でのけぞり、足が浮く（ゆっくり見せる）。足元を軸に回すので、手は最初スイッチに合う
+  else if (shot === "hook") { const q = Math.min(1, t / 1.45), k = 1 - Math.pow(1 - q, 1.3);
+    man = <group position={[mp[0], 0.16 * k, mp[2] + 0.35 * k]} rotation={[0.62 * k, 0, 0]}><group position={[-mp[0], 0, -mp[2]]}>{mk("Jump_Loop", 0.2 + 0.3 * q, mp, mry + (-R - mry) * 0.6 * k, pushPost(Math.max(0, 1 - t * 3)))}</group></group>; }
   else if (shot === "press" || shot === "hookIn") man = boom > 0.02 ? mk("Hit_Chest", boom, mp, mry, pushPost(Math.max(0, 1 - boom * 2))) : mk("Idle_Loop", t, mp, mry, pushPost(mode === "boom" || mode === "hold" ? 1 : shot === "hookIn" ? 0.965 * ease(t / 0.95) : ease((t - 0.1) / 0.45)));
-  else if (shot === "swOn" || shot === "swOff") man = mk("Idle_Loop", t, mp, mry, pushPost(ease(t / 0.32) * (1 - 0.03 * ease((t - 0.42) / 0.3))));
+  else if (shot === "swOn" || shot === "swOff") man = mk("Idle_Loop", t, mp, mry, pushPost((0.9 + 0.1 * ease(t / 0.32)) * (1 - 0.03 * ease((t - 0.42) / 0.3))));
   else if (shot === "enter") { const x = 1.75 - t * 0.85; man = mk("Walk_Loop", t, [Math.max(0.75, x), 0, 0.75 - t * 0.35], Math.atan2(-0.85, -0.35)); }
   else if (shot === "sniff") man = mk("Idle_Loop", t, [0.75, 0, 0.1], Math.atan2(-0.85, -0.45), (o, B) => { const f0 = v(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)), l0 = v(f0.z, 0, -f0.x); B["Head"].rotateZ(Math.sin(t * 5) * 0.05); const T = W(B["Head"]).addScaledVector(f0, 0.27).addScaledVector(l0, -0.1 + 0.07 * Math.sin(t * 15)).add(v(0, -0.07, 0)); reach(o, B, "r", T, v(0, -1, 0).addScaledVector(l0, -0.6), v(0, 1, 0).addScaledVector(l0, 0.35 + 0.25 * Math.sin(t * 15)).normalize(), ease(t / 0.25)); }, 0.12);
   else if (burnt) man = mk("Death01", 99, [1.3, 0, -0.75], 1.75);
@@ -321,7 +323,7 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
   else if (shot === "doorOpen") dk = D("Idle_Loop", t, [1.75 + door * 0.35, 0, 0.86], R / 2 - 0.12, (o, B) => { reach(o, B, "l", v(2.06 + door * 0.68, 1.18, 0.62 + door * 0.45), v(0, -1, -0.4), v(1, 0.3, 0).normalize(), 0.95); });
   else if (shot === "exit") dk = D("Walk_Loop", t, [2.0 + t * 1.15, 0.02, 0.9], R / 2 - 0.05);
   else if (shot.startsWith("phone")) dk = D("Idle_Loop", t, [4.65, 0.02, 1.35], Math.atan2(1.65, 1.25) - 0.1, phonePost);
-  const fc: V = [0.8, 1.45, -1.45]; const fp = boom >= 0 ? firePuffs(boom, shot === "hook" ? [1.55, 1.45, -1.85] : shot === "hook2" || shot === "boom" ? [1.2, 1.3, -1.85] : shot === "boomCard" ? [1.35, 1.35, -1.85] : fc, S.pos, true) : [];
+  const fc: V = [0.8, 1.45, -1.45]; const fp = boom >= 0 ? firePuffs(boom, shot === "hook" ? [1.35, 1.45, -1.9] : shot === "hook2" || shot === "boom" ? [1.2, 1.3, -1.85] : shot === "boomCard" ? [1.35, 1.35, -1.85] : fc, S.pos, true) : [];
   const cam: Shot = boom > 0 ? { ...S, pos: [S.pos[0] + Math.sin(f * 7) * 0.02, S.pos[1] + Math.cos(f * 9) * 0.02, S.pos[2]] } : S;
   return (
     <ThreeCanvas width={width} height={height} shadows linear={false} dpr={dpr}>
@@ -338,7 +340,7 @@ export const KitchenScene: React.FC<{ shot: string; f: number; len?: number; mod
       {fish && <Puffs items={smokePuffs(t + 3)} />}
       {fish && <Puffs add soft items={Array.from({ length: 14 }, (_, i) => ({ p: [BURN[0] + (i > 6 ? 0.25 : 0) + Math.cos(i * 0.9) * 0.06, 0.868 + 0.006 * Math.sin(t * 20 + i), Z0 + 0.38 + Math.sin(i * 0.9) * 0.06] as V, s: 0.05, o: 0.9, c: "#4a8dff" }))} />}
       {burnt && <Puffs items={Array.from({ length: 18 }, (_, i) => { const q = (t * 0.25 + i / 18) % 1; return { p: [0.5 + Math.sin(i * 2.4) * 1.1, 0.3 + q * 2.1, -1.5 + Math.cos(i * 1.9) * 0.5] as V, s: 0.5 + q * 0.9, o: 0.32 * (1 - q), c: "#3a3734", r: i + t * 0.3 }; })} />}
-      {pressed && !shot.startsWith("sw") && boom < 0.3 && <Spark p={[SW[0], SW[1] - 0.02, SW[2] + 0.03]} k={1 - Math.max(0, boom) * 2} s={shot === "boomCard" && boom < 0 ? 0.6 : 1} />}
+      {pressed && !shot.startsWith("sw") && boom < (shot === "boomCard" ? 0.04 : 0.3) && <Spark p={[SW[0], SW[1] - 0.02, SW[2] + 0.03]} k={1 - Math.max(0, boom) * 2} s={shot === "boomCard" && boom < 0 ? 0.6 : 1} />}
       {shot === "swZoom" && t > 0.08 && t < 1 && <Spark p={[SW[0], SW[1] - 0.03, SW[2] + 0.03]} k={0.55 + 0.45 * Math.abs(Math.sin(f * 2.3))} s={0.55} />}
       {(shot === "swOn" || shot === "swOff") && t >= 0.35 && t < 0.75 && <Spark p={[SW[0], SW[1] - 0.05, SW[2] + 0.03]} k={1 - (t - 0.35) * 2.2} s={0.62} />}
       {fp.length > 0 && <Puffs items={fp} fire />}
