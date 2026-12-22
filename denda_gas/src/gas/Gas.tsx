@@ -37,7 +37,7 @@ const Scene: React.FC<{ sc: any }> = ({ sc }) => {
   const cam = sc.cams[ci], g = f - st[ci], len = st[ci + 1] - st[ci];
   const cap = sc.lines.flatMap((l: any) => l.caps).find((c: any) => f >= c.a && f < c.b + 4);
   const boomy = cam === "boom" || (cam === "boomCard" && g > 22) || cam === "hook" || cam === "hook2"; const sh = boomy ? Math.sin(f * 7) * 22 * Math.max(0, 1 - (cam === "boomCard" ? g - 22 : g) / 22) : 0;
-  const zoom = cam === "dkNo2" ? 1 + 0.07 * (g / len) : 1; // ✕のカットは、ゆっくり寄る
+  const zoom = cam === "dkNo2" ? 1 + 0.07 * (g / len) : cam === "after" ? 1 + 0.05 * (g / len) : cam === "after2" ? 1 + 0.1 * (g / len) : 1; // 動く物が少ないカットは、ゆっくり寄る（止まって見えないように）
   const flash = sc.fail || cam === "boom" ? (cam === "boom" ? interpolate(g, [0, 1, 5], [1, 0.75, 0], { extrapolateRight: "clamp" }) : 0) : 0;
   const black = sc.fail && cam === "boom" ? interpolate(g, [len - 10, len - 5], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
   return (

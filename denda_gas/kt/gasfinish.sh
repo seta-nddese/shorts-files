@@ -5,8 +5,9 @@ ls p_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > l.txt; ffmpeg -y -loglevel error
 python3 /home/user/youtube/kt/gasaudio.py $D/a.wav
 ffmpeg -y -loglevel error -i v.mp4 -i a.wav -map 0:v -map 1:a -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart "$O"
 ffprobe -v error -count_packets -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_packets,duration -of csv=p=0 "$O"; ls -la "$O"
-echo "[黒い所・止まった所]"; ffmpeg -hide_banner -i "$O" -vf "blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.0005:d=0.7" -an -f null - 2>&1 | grep -oE "black_start.*|freeze_(start|duration).*"
-ffmpeg -hide_banner -i "$O" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2
+# 測る仕事と比較画像は同時に走らせる
+(echo "[黒い所・止まった所]"; ffmpeg -hide_banner -i "$O" -vf "blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.0005:d=0.7" -an -f null - 2>&1 | grep -oE "black_start.*|freeze_(start|duration).*") &
+ffmpeg -hide_banner -i "$O" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2 &
 # 手本と並べる（上の段は前に作った比較画像の手本をそのまま使う）
 python3 - "$O" "$R" "$N" <<'P'
 import sys,subprocess,os
@@ -18,3 +19,4 @@ for i,f in enumerate([4,349,690,945,1276,1384]):
     t=f'/tmp/_c{i}.png'; subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',str(f/30),'-i',o,'-frames:v','1','-vf',f'scale={w}:{h}',t],check=True); S.paste(Image.open(t),(i*w,560)); os.remove(t)
 S.save(f'{r}/電田計_ガス_{n}_手本と比較.jpg',quality=90)
 P
+wait
